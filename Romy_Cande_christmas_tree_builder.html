@@ -1,0 +1,1927 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>New York Christmas Tree Builder • Rockefeller Holiday Edition</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@700;800&family=Fredoka:wght@500;600;700&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --ny-navy: #0B162C;
+      --ny-midnight: #132547;
+      --xmas-red: #B81D24;
+      --xmas-red-bright: #E02830;
+      --xmas-gold: #F5C342;
+      --xmas-cream: #FAF4E8;
+      --pine-green: #14532D;
+      --ink: #120B14;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      user-select: none;
+      -webkit-user-select: none;
+      touch-action: none;
+    }
+
+    html, body {
+      width: 100%;
+      height: 100%;
+      background: #060B17;
+      font-family: 'Fredoka', sans-serif;
+      overflow: hidden;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      color: var(--xmas-cream);
+    }
+
+    #ny-stage {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      max-width: 980px;
+      max-height: 100vh;
+      background: var(--ny-navy);
+      border-left: 4px solid var(--xmas-gold);
+      border-right: 4px solid var(--xmas-gold);
+      box-shadow: 0 25px 75px rgba(0, 0, 0, 0.92);
+      overflow: hidden;
+    }
+
+    canvas#gameCanvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+    }
+
+    /* HUD Superior Festivo */
+    #hud {
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 100%;
+      padding: 12px 16px;
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 10px;
+      z-index: 12;
+      pointer-events: none;
+    }
+
+    .hud-pill {
+      background: rgba(13, 25, 48, 0.88);
+      border: 2.5px solid var(--xmas-gold);
+      border-radius: 16px;
+      padding: 6px 14px;
+      box-shadow: 0 5px 0 rgba(0, 0, 0, 0.55);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      backdrop-filter: blur(4px);
+    }
+
+    .hud-label {
+      font-family: 'Cinzel', serif;
+      font-size: 0.68rem;
+      letter-spacing: 1px;
+      color: var(--xmas-gold);
+      text-transform: uppercase;
+    }
+
+    .hud-val {
+      font-size: 1.4rem;
+      font-weight: 700;
+      color: var(--xmas-cream);
+      line-height: 1.15;
+    }
+
+    .hud-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      pointer-events: auto;
+    }
+
+    .hud-btn {
+      background: var(--xmas-red);
+      border: 2.5px solid var(--xmas-gold);
+      border-radius: 14px;
+      padding: 8px 12px;
+      color: var(--xmas-cream);
+      font-family: 'Cinzel', serif;
+      font-size: 0.78rem;
+      font-weight: 700;
+      cursor: pointer;
+      box-shadow: 0 4px 0 rgba(0, 0, 0, 0.6);
+    }
+
+    .hud-btn:active {
+      transform: translateY(2px);
+    }
+
+    /* Barra de progreso de altura del pino */
+    #tree-meter-wrap {
+      position: absolute;
+      right: 16px;
+      top: 84px;
+      bottom: 92px;
+      width: 16px;
+      background: rgba(11, 22, 44, 0.78);
+      border: 2px solid var(--xmas-gold);
+      border-radius: 99px;
+      padding: 2px;
+      display: flex;
+      flex-direction: column-reverse;
+      z-index: 10;
+      pointer-events: none;
+    }
+
+    #tree-meter-fill {
+      width: 100%;
+      height: 0%;
+      background: linear-gradient(0deg, #16A34A, #F5C342);
+      border-radius: 99px;
+      transition: height 0.25s ease;
+    }
+
+    /* Botón inferior de acción en móvil/escritorio */
+    #drop-bar {
+      position: absolute;
+      bottom: 14px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 15;
+      pointer-events: auto;
+    }
+
+    .drop-btn {
+      background: linear-gradient(180deg, var(--xmas-red-bright), var(--xmas-red));
+      border: 3px solid var(--xmas-gold);
+      border-radius: 99px;
+      padding: 11px 28px;
+      color: var(--xmas-cream);
+      font-family: 'Cinzel', serif;
+      font-size: 1rem;
+      font-weight: 800;
+      letter-spacing: 1px;
+      cursor: pointer;
+      box-shadow: 0 6px 0 #4A090D, 0 12px 25px rgba(0, 0, 0, 0.65);
+    }
+
+    .drop-btn:active {
+      transform: translateY(3px);
+      box-shadow: 0 3px 0 #4A090D;
+    }
+
+    /* Modales de Inicio, Victoria y Game Over */
+    .overlay {
+      position: absolute;
+      inset: 0;
+      background: rgba(6, 12, 26, 0.84);
+      backdrop-filter: blur(5px);
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      padding: 16px;
+      z-index: 30;
+    }
+
+    .overlay.hidden {
+      display: none;
+    }
+
+    .card-modal {
+      background: linear-gradient(180deg, #142544 0%, #0C172E 100%);
+      border: 4px solid var(--xmas-gold);
+      border-radius: 24px;
+      padding: 22px 24px;
+      max-width: 510px;
+      width: 100%;
+      text-align: center;
+      box-shadow: 0 14px 0 #040812, 0 25px 60px rgba(0, 0, 0, 0.9);
+      position: relative;
+    }
+
+    .ny-badge {
+      display: inline-block;
+      background: var(--xmas-red);
+      border: 2px solid var(--xmas-gold);
+      color: var(--xmas-gold);
+      font-family: 'Cinzel', serif;
+      font-size: 0.75rem;
+      padding: 4px 14px;
+      border-radius: 99px;
+      letter-spacing: 1.5px;
+      margin-bottom: 8px;
+    }
+
+    .modal-title {
+      font-family: 'Cinzel', serif;
+      font-size: 1.85rem;
+      color: var(--xmas-cream);
+      text-shadow: 0 3px 0 #060B17;
+      line-height: 1.15;
+      margin-bottom: 8px;
+    }
+
+    #preview-duo-canvas {
+      width: 240px;
+      height: 145px;
+      margin: 4px auto 10px auto;
+      display: block;
+      border-radius: 16px;
+      background: rgba(255, 255, 255, 0.05);
+      border: 2px solid rgba(245, 195, 66, 0.35);
+    }
+
+    .rules-panel {
+      background: rgba(7, 14, 28, 0.65);
+      border: 2px solid rgba(245, 195, 66, 0.35);
+      border-radius: 16px;
+      padding: 11px 14px;
+      margin-bottom: 12px;
+      text-align: left;
+      font-size: 0.9rem;
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+      line-height: 1.35;
+    }
+
+    .rule-line {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .pill-tag {
+      background: var(--xmas-red);
+      color: var(--xmas-gold);
+      font-family: 'Cinzel', serif;
+      font-size: 0.72rem;
+      font-weight: 700;
+      padding: 2px 8px;
+      border-radius: 8px;
+      min-width: 78px;
+      text-align: center;
+    }
+
+    .btn-start {
+      background: linear-gradient(180deg, #F7CE5B, #D99B1E);
+      color: #1A0E05;
+      border: 3px solid #FFF5D6;
+      border-radius: 16px;
+      padding: 13px 24px;
+      width: 100%;
+      font-family: 'Cinzel', serif;
+      font-size: 1.25rem;
+      font-weight: 800;
+      letter-spacing: 1px;
+      cursor: pointer;
+      box-shadow: 0 6px 0 #7A5207;
+    }
+
+    .btn-start:hover {
+      filter: brightness(1.06);
+    }
+
+    .btn-start:active {
+      transform: translateY(3px);
+      box-shadow: 0 3px 0 #7A5207;
+    }
+
+    .record-footer {
+      margin-top: 10px;
+      font-family: 'Cinzel', serif;
+      font-size: 0.85rem;
+      color: var(--xmas-gold);
+    }
+
+    .stats-card {
+      background: rgba(7, 14, 28, 0.75);
+      border: 2px solid var(--xmas-gold);
+      border-radius: 16px;
+      padding: 12px 16px;
+      margin: 12px 0 16px 0;
+    }
+
+    .big-num {
+      font-size: 2.5rem;
+      font-weight: 700;
+      color: var(--xmas-gold);
+      line-height: 1.1;
+    }
+
+    @media (max-width: 560px) {
+      .modal-title { font-size: 1.45rem; }
+      .hud-val { font-size: 1.15rem; }
+      #preview-duo-canvas { width: 205px; height: 125px; }
+    }
+  </style>
+</head>
+<body>
+  <div id="ny-stage">
+    <canvas id="gameCanvas"></canvas>
+
+    <!-- HUD Superior -->
+    <div id="hud">
+      <div class="hud-pill">
+        <span class="hud-label">Puntuación</span>
+        <span class="hud-val" id="hud-score">0</span>
+      </div>
+
+      <div class="hud-pill">
+        <span class="hud-label">Nivel del Pino</span>
+        <span class="hud-val" id="hud-level">0 / 12</span>
+      </div>
+
+      <div class="hud-actions">
+        <div class="hud-pill" style="pointer-events:none;">
+          <span class="hud-label">Récord</span>
+          <span class="hud-val" id="hud-best">0</span>
+        </div>
+        <button class="hud-btn" id="audio-btn">🔊 VILLANCICO</button>
+      </div>
+    </div>
+
+    <!-- Medidor lateral de altura -->
+    <div id="tree-meter-wrap" title="Altura del Árbol de Navidad">
+      <div id="tree-meter-fill"></div>
+    </div>
+
+    <!-- Botón de soltar bloque -->
+    <div id="drop-bar">
+      <button class="drop-btn" id="drop-btn">🎄 COLOCAR RAMA NEVADA</button>
+    </div>
+
+    <!-- Pantalla de Inicio -->
+    <div id="start-screen" class="overlay">
+      <div class="card-modal">
+        <div class="ny-badge">NEW YORK HOLIDAY EDITION • 5TH AVENUE</div>
+        <h1 class="modal-title">El Pino Nevado de Nueva York</h1>
+
+        <canvas id="preview-duo-canvas" width="480" height="290"></canvas>
+
+        <div class="rules-panel">
+          <div class="rule-line">
+            <span class="pill-tag">EQUILIBRIO</span>
+            <span>Soltá cada sección nevada del pino justo encima de la anterior sin perder el equilibrio.</span>
+          </div>
+          <div class="rule-line">
+            <span class="pill-tag">PRECISIÓN</span>
+            <span>Si la alineás al centro, ¡las chicas encienden guirnaldas y suman bono dorado!</span>
+          </div>
+          <div class="rule-line">
+            <span class="pill-tag">LA ESTRELLA</span>
+            <span>Completá los 12 niveles nevados para coronar el árbol con la Estrella de Rockefeller.</span>
+          </div>
+        </div>
+
+        <button class="btn-start" id="start-btn">¡ARMAR EL ÁRBOL NAVIDEÑO!</button>
+        <div class="record-footer">RÉCORD NAVIDEÑO: <span id="start-best">0</span> PTS</div>
+      </div>
+    </div>
+
+    <!-- Pantalla Final (Victoria o Derrumbe) -->
+    <div id="end-screen" class="overlay hidden">
+      <div class="card-modal">
+        <div class="ny-badge" id="end-badge">PLAZA ROCKEFELLER • NEW YORK</div>
+        <h2 class="modal-title" id="end-title">¡Árbol Completado!</h2>
+        <p id="end-subtitle" style="color:#E2E8F0; font-size:0.95rem;">¡Las luces de Nueva York brillan sobre su pino nevado!</p>
+
+        <div class="stats-card">
+          <div class="hud-label">Puntuación Final</div>
+          <div class="big-num" id="end-score">0</div>
+          <div id="end-record-tag" style="display:none; background:#B81D24; color:#F5C342; font-family:'Cinzel',serif; font-size:0.78rem; padding:3px 12px; border-radius:99px; margin-top:6px;">
+            ★ ¡NUEVO RÉCORD EN NUEVA YORK! ★
+          </div>
+          <div style="margin-top:10px; font-size:0.9rem; color:#CBD5E1;">
+            🎄 Niveles apilados: <strong id="end-levels">0</strong> &nbsp;|&nbsp; ✨ Encajes perfectos: <strong id="end-perfects">0</strong>
+          </div>
+        </div>
+
+        <button class="btn-start" id="restart-btn">ARMAR OTRO PINO NEVADO</button>
+        <div class="record-footer">MEJOR MARCA: <span id="end-best">0</span> PTS</div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    /**
+     * =========================================================================
+     * NEW YORK CHRISTMAS TREE BUILDER
+     * Juego de equilibrio y apilado navideño protagonizado por los dos
+     * personajes femeninos en una plaza nevada de Nueva York.
+     * =========================================================================
+     */
+
+    const PALETTE = {
+      skyTop: '#070E1F',
+      skyMid: '#122447',
+      skyLow: '#1E3A6E',
+      gold: '#F5C342',
+      goldLight: '#FFF0B3',
+      red: '#B81D24',
+      redBright: '#E02830',
+      cream: '#FAF4E8',
+      snow: '#F8FAFC',
+      snowShade: '#CBD5E1',
+      pineDark: '#0F3D22',
+      pineMid: '#165B33',
+      pineLight: '#227A46',
+      trunk: '#5C3317',
+      ink: '#120B14'
+    };
+
+    // --- MOTOR DE AUDIO NAVIDEÑO SINTETIZADO (VILLANCICOS + EFECTOS) ---
+    class ChristmasAudioEngine {
+      constructor() {
+        this.ctx = null;
+        this.muted = false;
+        this.timer = null;
+        this.step = 0;
+
+        // Melodía estilo "Deck the Halls" / "We Wish You a Merry Christmas" en cajita musical
+        this.carolNotes = [
+          392.00, 523.25, 523.25, 587.33, 523.25, 493.88, 440.00, 440.00,
+          440.00, 587.33, 587.33, 659.25, 587.33, 523.25, 493.88, 392.00,
+          392.00, 659.25, 659.25, 698.46, 659.25, 587.33, 523.25, 440.00,
+          392.00, 392.00, 440.00, 587.33, 493.88, 523.25, 0, 0
+        ];
+      }
+
+      init() {
+        if (!this.ctx) {
+          const AC = window.AudioContext || window.webkitAudioContext;
+          if (AC) this.ctx = new AC();
+        }
+        if (this.ctx && this.ctx.state === 'suspended') {
+          this.ctx.resume();
+        }
+      }
+
+      startCarol() {
+        this.init();
+        if (this.timer) return;
+        this.step = 0;
+        this.timer = setInterval(() => {
+          if (this.muted || gameState !== 'PLAYING') return;
+          const freq = this.carolNotes[this.step % this.carolNotes.length];
+          if (freq > 0) {
+            this.playBell(freq, 0.28, 0, 0.045);
+          }
+          this.step++;
+        }, 240);
+      }
+
+      stopCarol() {
+        if (this.timer) {
+          clearInterval(this.timer);
+          this.timer = null;
+        }
+      }
+
+      playBell(freq, dur, delay = 0, vol = 0.12, slide = null) {
+        if (this.muted || !freq) return;
+        this.init();
+        if (!this.ctx) return;
+
+        const now = this.ctx.currentTime + delay;
+        const osc = this.ctx.createOscillator();
+        const gain = this.ctx.createGain();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(freq, now);
+        if (slide) osc.frequency.exponentialRampToValueAtTime(slide, now + dur);
+
+        gain.gain.setValueAtTime(vol, now);
+        gain.gain.exponentialRampToValueAtTime(0.0008, now + dur);
+
+        osc.connect(gain);
+        gain.connect(this.ctx.destination);
+        osc.start(now);
+        osc.stop(now + dur);
+      }
+
+      playPlaceNormal() {
+        this.playBell(440, 0.15, 0, 0.14);
+        this.playBell(554.37, 0.22, 0.06, 0.14);
+      }
+
+      playPlacePerfect(combo) {
+        const boost = Math.min(combo * 25, 180);
+        this.playBell(523.25 + boost, 0.16, 0.00, 0.16);
+        this.playBell(659.25 + boost, 0.16, 0.07, 0.16);
+        this.playBell(783.99 + boost, 0.26, 0.14, 0.18);
+        this.playBell(1046.50 + boost, 0.35, 0.21, 0.15);
+      }
+
+      playWinStar() {
+        const notes = [523.25, 659.25, 783.99, 1046.50, 987.77, 1046.50];
+        notes.forEach((f, i) => this.playBell(f, 0.35, i * 0.12, 0.16));
+      }
+
+      playTopple() {
+        this.playBell(320, 0.25, 0.00, 0.16, 180);
+        this.playBell(240, 0.38, 0.18, 0.16, 110);
+      }
+    }
+
+    const audio = new ChristmasAudioEngine();
+
+    // --- DIBUJO DE LOS DOS PERSONAJES FEMENINOS DE LA FOTO EN ESTILO INVERNAL ---
+    /**
+     * Personaje 1 (Izquierda): Cabello largo castaño oscuro lacio, suéter invernal
+     * estampado floral, pollerita tableada escocesa/roja navideña, medias bucaneras
+     * y bufanda crema.
+     */
+    function drawBrunetteGirl(ctx, x, y, scale, cheerPhase = 0, facing = 1) {
+      const INK = PALETTE.ink;
+      const SKIN = '#F6C7A6';
+      const SKIN_SHADE = '#E3A782';
+      const HAIR = '#2A1814';
+      const HAIR_HIGHLIGHT = '#4A2D26';
+
+      ctx.save();
+      ctx.translate(x, y);
+      ctx.scale(scale * facing, scale);
+      ctx.lineCap = 'round';
+      ctx.lineJoin = 'round';
+
+      const bounce = Math.abs(Math.sin(cheerPhase)) * -5.5;
+
+      // Sombra proyectada en la nieve
+      ctx.fillStyle = 'rgba(15, 23, 42, 0.34)';
+      ctx.beginPath();
+      ctx.ellipse(0, 72, 27, 6.5, 0, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.translate(0, bounce);
+
+      // Cabello largo castaño lacio cayendo por detrás de los hombros con brillo suave
+      ctx.fillStyle = HAIR;
+      ctx.strokeStyle = INK;
+      ctx.lineWidth = 2.8;
+      ctx.beginPath();
+      ctx.moveTo(-22, -34);
+      ctx.quadraticCurveTo(-28, 6, -24, 28);
+      ctx.quadraticCurveTo(0, 32, 24, 28);
+      ctx.quadraticCurveTo(28, 6, 22, -34);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+
+      // Piernas con piel natural arriba y medias tipo bucaneras altas (over-the-knee)
+      // Muslos (piel)
+      ctx.fillStyle = SKIN;
+      ctx.lineWidth = 2.6;
+      ctx.beginPath();
+      ctx.roundRect(-13, 28, 10, 14, 4);
+      ctx.roundRect(3, 28, 10, 14, 4);
+      ctx.fill();
+      ctx.stroke();
+
+      // Medias bucaneras oscuras con ribete superior tejido en crema/rojo
+      ctx.fillStyle = '#1E1B26';
+      ctx.beginPath();
+      ctx.roundRect(-13.5, 37, 11, 22, 4);
+      ctx.roundRect(2.5, 37, 11, 22, 4);
+      ctx.fill();
+      ctx.stroke();
+
+      // Ribete superior de las medias bucaneras
+      ctx.fillStyle = PALETTE.cream;
+      ctx.fillRect(-13.5, 36.5, 11, 3.5);
+      ctx.strokeRect(-13.5, 36.5, 11, 3.5);
+      ctx.fillRect(2.5, 36.5, 11, 3.5);
+      ctx.strokeRect(2.5, 36.5, 11, 3.5);
+
+      // Botines invernales con suela y cordones
+      ctx.fillStyle = '#4A2218';
+      ctx.beginPath();
+      ctx.roundRect(-15, 57, 13.5, 13, 4.5);
+      ctx.roundRect(1.5, 57, 13.5, 13, 4.5);
+      ctx.fill();
+      ctx.stroke();
+      ctx.fillStyle = '#C78A58';
+      ctx.fillRect(-14.5, 67, 12.5, 3);
+      ctx.fillRect(2, 67, 12.5, 3);
+
+      // Pollerita tableada (pleated skirt) roja navideña con vuelo
+      ctx.fillStyle = PALETTE.red;
+      ctx.strokeStyle = INK;
+      ctx.lineWidth = 2.8;
+      ctx.beginPath();
+      ctx.moveTo(-16, 14);
+      ctx.lineTo(16, 14);
+      ctx.lineTo(24, 33);
+      ctx.quadraticCurveTo(0, 36, -24, 33);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+
+      // Pliegues verticales y franja dorada de la pollerita tableada
+      ctx.strokeStyle = '#6E0D12';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(-10, 15); ctx.lineTo(-15, 33.5);
+      ctx.moveTo(-3.5, 15); ctx.lineTo(-5, 34.5);
+      ctx.moveTo(3.5, 15); ctx.lineTo(5, 34.5);
+      ctx.moveTo(10, 15); ctx.lineTo(15, 33.5);
+      ctx.stroke();
+
+      ctx.strokeStyle = PALETTE.gold;
+      ctx.lineWidth = 1.8;
+      ctx.beginPath();
+      ctx.moveTo(-22, 30);
+      ctx.quadraticCurveTo(0, 33, 22, 30);
+      ctx.stroke();
+
+      // Suéter invernal entallado oscuro con estampado floral sutil (como en la foto)
+      ctx.fillStyle = '#36333D';
+      ctx.strokeStyle = INK;
+      ctx.lineWidth = 2.8;
+      ctx.beginPath();
+      ctx.roundRect(-17, -10, 34, 26, 9);
+      ctx.fill();
+      ctx.stroke();
+
+      // Florecitas claras delicadas en el suéter
+      ctx.fillStyle = '#E2E8F0';
+      const flowers = [[-8, 1], [7, 3], [-5, 9], [8, 10], [0, 5]];
+      for (const [fx, fy] of flowers) {
+        ctx.beginPath();
+        ctx.arc(fx, fy, 2.1, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      // Cinturón fino oscuro con hebilla dorada
+      ctx.fillStyle = '#1E1B26';
+      ctx.fillRect(-16.5, 13, 33, 4);
+      ctx.fillStyle = PALETTE.gold;
+      ctx.fillRect(-3, 12.5, 6, 5);
+
+      // Brazo izquierdo relajado en la cintura/costado
+      ctx.fillStyle = '#36333D';
+      ctx.strokeStyle = INK;
+      ctx.lineWidth = 2.6;
+      ctx.beginPath();
+      ctx.roundRect(-22, -6, 7.5, 19, 4);
+      ctx.fill();
+      ctx.stroke();
+      ctx.fillStyle = PALETTE.redBright;
+      ctx.beginPath();
+      ctx.arc(-18.2, 14, 4.8, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+
+      // Bufanda navideña crema tejida con flecos
+      ctx.fillStyle = PALETTE.cream;
+      ctx.beginPath();
+      ctx.roundRect(-15, -13, 30, 9.5, 5);
+      ctx.fill();
+      ctx.stroke();
+      ctx.fillRect(4, -5, 7.5, 17);
+      ctx.strokeRect(4, -5, 7.5, 17);
+
+      // Brazo derecho animado celebrando el árbol
+      const armWave = Math.sin(cheerPhase * 1.4) * 0.35;
+      ctx.save();
+      ctx.translate(16, -4);
+      ctx.rotate(-0.7 + armWave);
+      ctx.fillStyle = '#36333D';
+      ctx.beginPath();
+      ctx.roundRect(-4, 0, 8.5, 19, 4);
+      ctx.fill();
+      ctx.stroke();
+      ctx.fillStyle = PALETTE.redBright;
+      ctx.beginPath();
+      ctx.arc(0.2, 21, 5.2, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+      ctx.restore();
+
+      // Cuello delicado
+      ctx.fillStyle = SKIN_SHADE;
+      ctx.fillRect(-4.5, -16, 9, 6);
+
+      // Rostro expresivo más estilizado
+      ctx.fillStyle = SKIN;
+      ctx.beginPath();
+      ctx.arc(0, -28, 15.5, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+
+      // Mechones frontales de cabello largo lacio enmarcando el rostro
+      ctx.fillStyle = HAIR;
+      ctx.beginPath();
+      ctx.moveTo(0, -45);
+      ctx.quadraticCurveTo(-18, -43, -19.5, -10);
+      ctx.lineTo(-14, -10);
+      ctx.quadraticCurveTo(-13, -31, 0, -36);
+      ctx.quadraticCurveTo(13, -31, 14, -10);
+      ctx.lineTo(19.5, -10);
+      ctx.quadraticCurveTo(18, -43, 0, -45);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+
+      // Reflejo sedoso en el cabello
+      ctx.strokeStyle = HAIR_HIGHLIGHT;
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.arc(-6, -34, 7, Math.PI * 1.1, Math.PI * 1.45);
+      ctx.arc(6, -34, 7, Math.PI * 1.55, Math.PI * 1.9);
+      ctx.stroke();
+
+      // Mejillas sonrosadas por el frío de Nueva York
+      ctx.fillStyle = 'rgba(244, 114, 130, 0.42)';
+      ctx.beginPath();
+      ctx.ellipse(-8.5, -24, 4.2, 2.5, 0, 0, Math.PI * 2);
+      ctx.ellipse(8.5, -24, 4.2, 2.5, 0, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Cejas suaves y ojos grandes expresivos con brillo
+      ctx.strokeStyle = INK;
+      ctx.lineWidth = 1.8;
+      ctx.beginPath();
+      ctx.arc(-5.8, -32, 3.8, Math.PI * 1.15, Math.PI * 1.85);
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.arc(5.8, -32, 3.8, Math.PI * 1.15, Math.PI * 1.85);
+      ctx.stroke();
+
+      ctx.fillStyle = '#FFFFFF';
+      ctx.lineWidth = 1.8;
+      ctx.beginPath();
+      ctx.ellipse(-5.8, -28, 3.2, 3.8, 0, 0, Math.PI * 2);
+      ctx.ellipse(5.8, -28, 3.2, 3.8, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.fillStyle = '#4A2511';
+      ctx.beginPath();
+      ctx.arc(-5.5, -28, 2.2, 0, Math.PI * 2);
+      ctx.arc(5.5, -28, 2.2, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Destellos blancos en los ojos
+      ctx.fillStyle = '#FFFFFF';
+      ctx.beginPath();
+      ctx.arc(-6.3, -29, 0.9, 0, Math.PI * 2);
+      ctx.arc(4.7, -29, 0.9, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Naricita y sonrisa cálida
+      ctx.strokeStyle = INK;
+      ctx.lineWidth = 2.1;
+      ctx.beginPath();
+      ctx.arc(0, -21.5, 5.5, 0.15 * Math.PI, 0.85 * Math.PI);
+      ctx.stroke();
+
+      ctx.restore();
+    }
+
+    /**
+     * Personaje 2 (Derecha): Cabello rubio miel con coleta alta y flequillo suave,
+     * suéter invernal gris carbón con gráfico vintage, pollerita tableada negra/dorada,
+     * medias bucaneras blancas/crema y bufanda roja navideña.
+     */
+    function drawBlondeGirl(ctx, x, y, scale, cheerPhase = 0, facing = -1) {
+      const INK = PALETTE.ink;
+      const SKIN = '#F8D1B4';
+      const SKIN_SHADE = '#E5B08B';
+      const BLONDE = '#E8C278';
+      const BLONDE_LIGHT = '#F7DF9E';
+
+      ctx.save();
+      ctx.translate(x, y);
+      ctx.scale(scale * facing, scale);
+      ctx.lineCap = 'round';
+      ctx.lineJoin = 'round';
+
+      const bounce = Math.abs(Math.sin(cheerPhase + 1.1)) * -5.5;
+
+      // Sombra proyectada en la nieve
+      ctx.fillStyle = 'rgba(15, 23, 42, 0.34)';
+      ctx.beginPath();
+      ctx.ellipse(0, 72, 27, 6.5, 0, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.translate(0, bounce);
+
+      // Coleta alta rubia saliendo desde arriba de la coronilla de la cabeza
+      const tailWave = Math.sin(cheerPhase * 1.5) * 4.5;
+      ctx.fillStyle = BLONDE;
+      ctx.strokeStyle = INK;
+      ctx.lineWidth = 2.8;
+      ctx.beginPath();
+      ctx.moveTo(-4, -44);
+      ctx.bezierCurveTo(-18, -58 + tailWave * 0.4, -28, -42 + tailWave, -22, -16 + tailWave);
+      ctx.quadraticCurveTo(-15, -13 + tailWave, -11, -30);
+      ctx.quadraticCurveTo(-9, -39, 3, -44);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+
+      // Reflejo claro en la coleta
+      ctx.strokeStyle = BLONDE_LIGHT;
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(-5, -44);
+      ctx.quadraticCurveTo(-20, -44 + tailWave * 0.6, -18, -22 + tailWave * 0.8);
+      ctx.stroke();
+
+      // Coletero con lazo rojo navideño en la cima de la cabeza
+      ctx.fillStyle = PALETTE.redBright;
+      ctx.strokeStyle = INK;
+      ctx.lineWidth = 2.2;
+      ctx.beginPath();
+      ctx.arc(-1, -44, 4.4, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+
+      // Piernas con piel arriba y medias tipo bucaneras altas
+      // Muslos (piel)
+      ctx.fillStyle = SKIN;
+      ctx.lineWidth = 2.6;
+      ctx.beginPath();
+      ctx.roundRect(-13, 28, 10, 14, 4);
+      ctx.roundRect(3, 28, 10, 14, 4);
+      ctx.fill();
+      ctx.stroke();
+
+      // Medias bucaneras tejido invernal blanco crema con franjas rojas arriba
+      ctx.fillStyle = '#F5EFE6';
+      ctx.beginPath();
+      ctx.roundRect(-13.5, 37, 11, 22, 4);
+      ctx.roundRect(2.5, 37, 11, 22, 4);
+      ctx.fill();
+      ctx.stroke();
+
+      // Ribete superior rojo navideño de las medias bucaneras
+      ctx.fillStyle = PALETTE.redBright;
+      ctx.fillRect(-13.5, 37.5, 11, 3.5);
+      ctx.strokeRect(-13.5, 37.5, 11, 3.5);
+      ctx.fillRect(2.5, 37.5, 11, 3.5);
+      ctx.strokeRect(2.5, 37.5, 11, 3.5);
+
+      // Botines invernales marrón cálido
+      ctx.fillStyle = '#6B3B1E';
+      ctx.beginPath();
+      ctx.roundRect(-15, 57, 13.5, 13, 4.5);
+      ctx.roundRect(1.5, 57, 13.5, 13, 4.5);
+      ctx.fill();
+      ctx.stroke();
+      ctx.fillStyle = '#D99B52';
+      ctx.fillRect(-14.5, 67, 12.5, 3);
+      ctx.fillRect(2, 67, 12.5, 3);
+
+      // Pollerita tableada (pleated skirt) oscura elegante con vuelo
+      ctx.fillStyle = '#232634';
+      ctx.strokeStyle = INK;
+      ctx.lineWidth = 2.8;
+      ctx.beginPath();
+      ctx.moveTo(-16.5, 14);
+      ctx.lineTo(16.5, 14);
+      ctx.lineTo(24.5, 33);
+      ctx.quadraticCurveTo(0, 36, -24.5, 33);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+
+      // Tablas verticales y línea roja/dorada en el borde de la pollerita
+      ctx.strokeStyle = '#0F111A';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(-10, 15); ctx.lineTo(-15.5, 33.5);
+      ctx.moveTo(-3.5, 15); ctx.lineTo(-5, 34.5);
+      ctx.moveTo(3.5, 15); ctx.lineTo(5, 34.5);
+      ctx.moveTo(10, 15); ctx.lineTo(15.5, 33.5);
+      ctx.stroke();
+
+      ctx.strokeStyle = PALETTE.redBright;
+      ctx.lineWidth = 1.8;
+      ctx.beginPath();
+      ctx.moveTo(-22.5, 30);
+      ctx.quadraticCurveTo(0, 33, 22.5, 30);
+      ctx.stroke();
+
+      // Suéter gris carbón entallado (inspirado en su remera gris con estampado de la foto)
+      ctx.fillStyle = '#3F424A';
+      ctx.strokeStyle = INK;
+      ctx.lineWidth = 2.8;
+      ctx.beginPath();
+      ctx.roundRect(-17.5, -10, 35, 26, 9);
+      ctx.fill();
+      ctx.stroke();
+
+      // Detalle gráfico vintage claro en el pecho
+      ctx.fillStyle = '#E2E8F0';
+      ctx.fillRect(-7.5, -1, 15, 12);
+      ctx.strokeRect(-7.5, -1, 15, 12);
+
+      // Cinturón fino con hebilla dorada
+      ctx.fillStyle = '#181A24';
+      ctx.fillRect(-17, 13, 34, 4);
+      ctx.fillStyle = PALETTE.gold;
+      ctx.fillRect(-3, 12.5, 6, 5);
+
+      // Brazo trasero relajado
+      ctx.fillStyle = '#3F424A';
+      ctx.strokeStyle = INK;
+      ctx.lineWidth = 2.6;
+      ctx.beginPath();
+      ctx.roundRect(-22.5, -6, 7.5, 19, 4);
+      ctx.fill();
+      ctx.stroke();
+      ctx.fillStyle = PALETTE.gold;
+      ctx.beginPath();
+      ctx.arc(-18.7, 14, 4.8, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+
+      // Bufanda roja navideña con flecos dorados
+      ctx.fillStyle = PALETTE.redBright;
+      ctx.beginPath();
+      ctx.roundRect(-15.5, -13, 31, 9.5, 5);
+      ctx.fill();
+      ctx.stroke();
+      ctx.fillRect(-10.5, -5, 7.5, 18);
+      ctx.strokeRect(-10.5, -5, 7.5, 18);
+
+      // Brazo delantero animado celebrando
+      const armWave = Math.sin(cheerPhase * 1.4 + 0.8) * 0.35;
+      ctx.save();
+      ctx.translate(16.5, -4);
+      ctx.rotate(-0.72 + armWave);
+      ctx.fillStyle = '#3F424A';
+      ctx.beginPath();
+      ctx.roundRect(-4, 0, 8.5, 19, 4);
+      ctx.fill();
+      ctx.stroke();
+      ctx.fillStyle = PALETTE.gold;
+      ctx.beginPath();
+      ctx.arc(0.2, 21, 5.2, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+      ctx.restore();
+
+      // Cuello delicado
+      ctx.fillStyle = SKIN_SHADE;
+      ctx.fillRect(-4.5, -16, 9, 6);
+
+      // Rostro estilizado
+      ctx.fillStyle = SKIN;
+      ctx.beginPath();
+      ctx.arc(0, -28, 15.5, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+
+      // Cabello rubio recogido con flequillo cortina partido suavemente
+      ctx.fillStyle = BLONDE;
+      ctx.beginPath();
+      ctx.arc(0, -31, 16, Math.PI * 1.02, Math.PI * 1.98);
+      ctx.quadraticCurveTo(11, -24, 15.5, -19);
+      ctx.quadraticCurveTo(8, -28, 0, -35);
+      ctx.quadraticCurveTo(-8, -28, -15.5, -19);
+      ctx.quadraticCurveTo(-11, -24, -16, -31);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+
+      // Mejillas rosadas
+      ctx.fillStyle = 'rgba(244, 114, 130, 0.42)';
+      ctx.beginPath();
+      ctx.ellipse(-8.5, -24, 4.2, 2.5, 0, 0, Math.PI * 2);
+      ctx.ellipse(8.5, -24, 4.2, 2.5, 0, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Cejas y ojos expresivos con brillo
+      ctx.strokeStyle = INK;
+      ctx.lineWidth = 1.8;
+      ctx.beginPath();
+      ctx.arc(-5.8, -32, 3.8, Math.PI * 1.15, Math.PI * 1.85);
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.arc(5.8, -32, 3.8, Math.PI * 1.15, Math.PI * 1.85);
+      ctx.stroke();
+
+      ctx.fillStyle = '#FFFFFF';
+      ctx.lineWidth = 1.8;
+      ctx.beginPath();
+      ctx.ellipse(-5.8, -28, 3.2, 3.8, 0, 0, Math.PI * 2);
+      ctx.ellipse(5.8, -28, 3.2, 3.8, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.fillStyle = '#2E7D32';
+      ctx.beginPath();
+      ctx.arc(-5.5, -28, 2.2, 0, Math.PI * 2);
+      ctx.arc(5.5, -28, 2.2, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.fillStyle = '#FFFFFF';
+      ctx.beginPath();
+      ctx.arc(-6.3, -29, 0.9, 0, Math.PI * 2);
+      ctx.arc(4.7, -29, 0.9, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Sonrisa cálida
+      ctx.strokeStyle = INK;
+      ctx.lineWidth = 2.1;
+      ctx.beginPath();
+      ctx.arc(0, -21.5, 5.5, 0.15 * Math.PI, 0.85 * Math.PI);
+      ctx.stroke();
+
+      ctx.restore();
+    }
+
+    // --- RENDERIZADO DE PREVIEW EN PANTALLA DE INICIO ---
+    function drawStartPreview() {
+      const pCanvas = document.getElementById('preview-duo-canvas');
+      const pCtx = pCanvas.getContext('2d');
+      pCtx.clearRect(0, 0, 480, 290);
+
+      // Suelo nevado de la tarjeta
+      pCtx.fillStyle = '#E2E8F0';
+      pCtx.beginPath();
+      pCtx.ellipse(240, 265, 210, 24, 0, 0, Math.PI * 2);
+      pCtx.fill();
+
+      // Mini pino navideño en el centro entre ambas
+      pCtx.save();
+      pCtx.translate(240, 250);
+      pCtx.fillStyle = PALETTE.trunk;
+      pCtx.fillRect(-12, -24, 24, 24);
+      const tiers = [
+        { y: -24, w: 96, h: 42 },
+        { y: -56, w: 74, h: 38 },
+        { y: -86, w: 50, h: 34 }
+      ];
+      for (const t of tiers) {
+        pCtx.fillStyle = PALETTE.pineMid;
+        pCtx.strokeStyle = PALETTE.ink;
+        pCtx.lineWidth = 3;
+        pCtx.beginPath();
+        pCtx.moveTo(-t.w * 0.5, t.y);
+        pCtx.lineTo(0, t.y - t.h);
+        pCtx.lineTo(t.w * 0.5, t.y);
+        pCtx.closePath();
+        pCtx.fill();
+        pCtx.stroke();
+
+        // Nieve en las puntas
+        pCtx.fillStyle = PALETTE.snow;
+        pCtx.beginPath();
+        pCtx.moveTo(-t.w * 0.22, t.y - t.h * 0.55);
+        pCtx.lineTo(0, t.y - t.h);
+        pCtx.lineTo(t.w * 0.22, t.y - t.h * 0.55);
+        pCtx.closePath();
+        pCtx.fill();
+      }
+      // Estrella dorada
+      drawStarShape(pCtx, 0, -126, 5, 16, 7, PALETTE.gold);
+      pCtx.restore();
+
+      // Ambos personajes femeninos junto al árbol
+      drawBrunetteGirl(pCtx, 130, 178, 1.25, 0.6, 1);
+      drawBlondeGirl(pCtx, 350, 178, 1.25, 0.6, -1);
+    }
+
+    function drawStarShape(ctx, cx, cy, spikes, outerR, innerR, color) {
+      ctx.save();
+      ctx.translate(cx, cy);
+      ctx.beginPath();
+      let rot = Math.PI / 2 * 3;
+      const step = Math.PI / spikes;
+      ctx.moveTo(0, -outerR);
+      for (let i = 0; i < spikes; i++) {
+        ctx.lineTo(Math.cos(rot) * outerR, Math.sin(rot) * outerR);
+        rot += step;
+        ctx.lineTo(Math.cos(rot) * innerR, Math.sin(rot) * innerR);
+        rot += step;
+      }
+      ctx.closePath();
+      ctx.fillStyle = color;
+      ctx.fill();
+      ctx.lineWidth = 2.5;
+      ctx.strokeStyle = PALETTE.ink;
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    // --- MOTOR PRINCIPAL DEL JUEGO ---
+    const canvas = document.getElementById('gameCanvas');
+    const ctx = canvas.getContext('2d');
+    const stageEl = document.getElementById('ny-stage');
+
+    const hudScore = document.getElementById('hud-score');
+    const hudLevel = document.getElementById('hud-level');
+    const hudBest = document.getElementById('hud-best');
+    const treeMeterFill = document.getElementById('tree-meter-fill');
+    const startScreen = document.getElementById('start-screen');
+    const endScreen = document.getElementById('end-screen');
+    const startBtn = document.getElementById('start-btn');
+    const restartBtn = document.getElementById('restart-btn');
+    const dropBtn = document.getElementById('drop-btn');
+    const audioBtn = document.getElementById('audio-btn');
+
+    const BEST_KEY = 'ny_christmas_tree_builder_best_v1';
+    let bestScore = parseInt(localStorage.getItem(BEST_KEY) || '0', 10) || 0;
+
+    function syncBestUI() {
+      hudBest.textContent = bestScore;
+      document.getElementById('start-best').textContent = bestScore;
+      document.getElementById('end-best').textContent = bestScore;
+    }
+    syncBestUI();
+    drawStartPreview();
+
+    let W = 900;
+    let H = 600;
+    let groundY = 510;
+    const MAX_LEVELS = 12;
+
+    function resize() {
+      const rect = stageEl.getBoundingClientRect();
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      W = rect.width;
+      H = rect.height;
+      canvas.width = Math.round(W * dpr);
+      canvas.height = Math.round(H * dpr);
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      groundY = H - Math.max(82, H * 0.14);
+    }
+
+    // Estado del juego
+    let gameState = 'START'; // 'START', 'PLAYING', 'WON', 'GAMEOVER'
+    let score = 0;
+    let perfectCount = 0;
+    let comboStreak = 0;
+    let cameraY = 0;
+    let targetCameraY = 0;
+    let treeSwayAngle = 0;
+    let treeSwayVel = 0;
+    let imbalance = 0; // Desequilibrio acumulado por apilar fuera de centro
+    let cheerTimer = 0;
+    let worldTime = 0;
+    let lastTime = 0;
+
+    // Secciones apiladas del pino de Navidad
+    let stackedTiers = [];
+    let swingingTier = null;
+    let fallingDebris = [];
+    let particles = [];
+    let popups = [];
+    let snowflakes = [];
+
+    function initSnowflakes() {
+      snowflakes = [];
+      for (let i = 0; i < 95; i++) {
+        snowflakes.push({
+          x: Math.random() * 1100,
+          y: Math.random() * 800,
+          r: 1.8 + Math.random() * 3.4,
+          speedY: 45 + Math.random() * 65,
+          phase: Math.random() * Math.PI * 2
+        });
+      }
+    }
+    initSnowflakes();
+
+    function spawnParticles(x, y, color, count = 16) {
+      for (let i = 0; i < count; i++) {
+        const a = Math.random() * Math.PI * 2;
+        const sp = 50 + Math.random() * 170;
+        particles.push({
+          x,
+          y,
+          vx: Math.cos(a) * sp,
+          vy: Math.sin(a) * sp - 40,
+          size: 3 + Math.random() * 4,
+          color,
+          life: 0.55 + Math.random() * 0.35
+        });
+      }
+    }
+
+    function spawnPopup(x, y, text, color) {
+      popups.push({ x, y, text, color, life: 1.05 });
+    }
+
+    function createNextSwingingTier() {
+      const level = stackedTiers.length; // 0 .. MAX_LEVELS - 1
+      const progress = level / MAX_LEVELS;
+      const baseWidth = Math.min(230, W * 0.34);
+      // Cada nivel del pino es cónicamente más angosto hasta la punta
+      const width = Math.max(54, baseWidth * (1 - progress * 0.74));
+      const height = 34;
+
+      // Posición Y del tope actual del árbol
+      const topY = level === 0
+        ? groundY - 42
+        : stackedTiers[level - 1].y - stackedTiers[level - 1].h;
+
+      // Generar adornos (esferas rojas/doradas y luces) para esta rama
+      const ornaments = [];
+      const count = Math.max(2, Math.floor(width / 34));
+      for (let i = 0; i < count; i++) {
+        const ox = -width * 0.36 + (i / Math.max(1, count - 1)) * (width * 0.72);
+        ornaments.push({
+          ox,
+          oy: -height * (0.28 + (i % 2) * 0.22),
+          color: i % 2 === 0 ? PALETTE.redBright : PALETTE.gold
+        });
+      }
+
+      swingingTier = {
+        level,
+        x: W * 0.5,
+        y: topY - 68,
+        w: width,
+        h: height,
+        dir: level % 2 === 0 ? 1 : -1,
+        speed: 195 + level * 22,
+        ornaments,
+        dropping: false,
+        vy: 0
+      };
+    }
+
+    function startGame() {
+      audio.init();
+      audio.startCarol();
+
+      score = 0;
+      perfectCount = 0;
+      comboStreak = 0;
+      imbalance = 0;
+      treeSwayAngle = 0;
+      treeSwayVel = 0;
+      cameraY = 0;
+      targetCameraY = 0;
+      cheerTimer = 0.8;
+
+      stackedTiers = [];
+      fallingDebris = [];
+      particles = [];
+      popups = [];
+
+      hudScore.textContent = '0';
+      hudLevel.textContent = `0 / ${MAX_LEVELS}`;
+      treeMeterFill.style.height = '0%';
+
+      createNextSwingingTier();
+
+      gameState = 'PLAYING';
+      startScreen.classList.add('hidden');
+      endScreen.classList.add('hidden');
+    }
+
+    function dropCurrentTier() {
+      if (gameState !== 'PLAYING' || !swingingTier || swingingTier.dropping) return;
+      swingingTier.dropping = true;
+      swingingTier.vy = 480;
+    }
+
+    function finishGame(won) {
+      gameState = won ? 'WON' : 'GAMEOVER';
+      audio.stopCarol();
+
+      let isRecord = false;
+      if (score > bestScore) {
+        bestScore = Math.floor(score);
+        localStorage.setItem(BEST_KEY, String(bestScore));
+        isRecord = true;
+      }
+      syncBestUI();
+
+      document.getElementById('end-title').textContent = won
+        ? '¡Feliz Navidad en Nueva York!'
+        : '¡Se inclinó demasiado el pino!';
+      document.getElementById('end-subtitle').textContent = won
+        ? '¡Coronan el pino nevado de 12 niveles con la Estrella Dorada!'
+        : 'Las chicas ya están listas para volver a intentarlo con mejor equilibrio.';
+      document.getElementById('end-score').textContent = Math.floor(score);
+      document.getElementById('end-levels').textContent = `${stackedTiers.length} / ${MAX_LEVELS}`;
+      document.getElementById('end-perfects').textContent = perfectCount;
+      document.getElementById('end-record-tag').style.display = isRecord ? 'inline-block' : 'none';
+
+      setTimeout(() => {
+        endScreen.classList.remove('hidden');
+      }, won ? 1300 : 650);
+    }
+
+    // Controles (Espacio, Flecha Abajo, Clic/Toque en pantalla o botón)
+    window.addEventListener('keydown', (e) => {
+      if (e.code === 'Space' || e.code === 'ArrowDown' || e.code === 'Enter') {
+        if (!e.repeat) {
+          if (gameState === 'PLAYING') dropCurrentTier();
+          else startGame();
+        }
+      }
+    });
+
+    canvas.addEventListener('pointerdown', () => {
+      if (gameState === 'PLAYING') dropCurrentTier();
+    });
+
+    dropBtn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      dropCurrentTier();
+    });
+
+    audioBtn.addEventListener('click', () => {
+      audio.muted = !audio.muted;
+      audioBtn.textContent = audio.muted ? '🔇 MUDO' : '🔊 VILLANCICO';
+    });
+
+    startBtn.addEventListener('click', startGame);
+    restartBtn.addEventListener('click', startGame);
+
+    // --- ACTUALIZACIÓN DE FÍSICAS Y EQUILIBRIO ---
+    function update(dt) {
+      worldTime += dt;
+
+      // Nieve cayendo suavemente sobre Manhattan
+      for (const s of snowflakes) {
+        s.phase += dt * 1.8;
+        s.x += Math.sin(s.phase) * 28 * dt;
+        s.y += s.speedY * dt;
+        if (s.y > H + 10) {
+          s.y = -10;
+          s.x = Math.random() * W;
+        }
+      }
+
+      if (cheerTimer > 0) cheerTimer -= dt;
+
+      // Balanceo físico armónico del árbol según el desequilibrio acumulado
+      const springForce = -14 * (treeSwayAngle - imbalance * 0.35);
+      treeSwayVel += springForce * dt;
+      treeSwayVel *= 0.92;
+      treeSwayAngle += treeSwayVel * dt;
+
+      // Suavizado de cámara vertical a medida que crece el pino
+      cameraY += (targetCameraY - cameraY) * Math.min(1, dt * 4.5);
+
+      for (let i = particles.length - 1; i >= 0; i--) {
+        const p = particles[i];
+        p.x += p.vx * dt;
+        p.y += p.vy * dt;
+        p.vy += 260 * dt;
+        p.life -= dt;
+        if (p.life <= 0) particles.splice(i, 1);
+      }
+
+      for (let i = popups.length - 1; i >= 0; i--) {
+        const pop = popups[i];
+        pop.y -= 42 * dt;
+        pop.life -= dt;
+        if (pop.life <= 0) popups.splice(i, 1);
+      }
+
+      for (let i = fallingDebris.length - 1; i >= 0; i--) {
+        const d = fallingDebris[i];
+        d.x += d.vx * dt;
+        d.y += d.vy * dt;
+        d.vy += 650 * dt;
+        d.rot += d.vRot * dt;
+        if (d.y > groundY + 120) fallingDebris.splice(i, 1);
+      }
+
+      if (gameState !== 'PLAYING' || !swingingTier) return;
+
+      const t = swingingTier;
+      const centerX = W * 0.5;
+      const swingRange = Math.min(W * 0.32, 230);
+
+      if (!t.dropping) {
+        // Oscilación horizontal de la rama nevada
+        t.x += t.dir * t.speed * dt;
+        if (t.x > centerX + swingRange) {
+          t.x = centerX + swingRange;
+          t.dir = -1;
+        } else if (t.x < centerX - swingRange) {
+          t.x = centerX - swingRange;
+          t.dir = 1;
+        }
+      } else {
+        // Caída hacia el tope del pino
+        t.vy += 980 * dt;
+        t.y += t.vy * dt;
+
+        const targetY = t.level === 0
+          ? groundY - 42
+          : stackedTiers[t.level - 1].y - stackedTiers[t.level - 1].h;
+
+        if (t.y >= targetY) {
+          t.y = targetY;
+          const prevX = t.level === 0 ? centerX : stackedTiers[t.level - 1].x;
+          const prevW = t.level === 0 ? t.w * 1.15 : stackedTiers[t.level - 1].w;
+          const offset = t.x - prevX;
+          const absOffset = Math.abs(offset);
+
+          // Verificar si cayó fuera de soporte o desequilibró el pino
+          if (absOffset > prevW * 0.52) {
+            // Se cae la sección y se derrumba el pino
+            fallingDebris.push({
+              x: t.x,
+              y: t.y,
+              w: t.w,
+              h: t.h,
+              vx: offset > 0 ? 140 : -140,
+              vy: -120,
+              rot: 0,
+              vRot: offset > 0 ? 3.5 : -3.5,
+              ornaments: t.ornaments
+            });
+            swingingTier = null;
+            audio.playTopple();
+            spawnPopup(t.x, t.y - 30, '¡PERDIÓ EL EQUILIBRIO!', PALETTE.redBright);
+            finishGame(false);
+            return;
+          }
+
+          // ¡Se apiló correctamente!
+          const isPerfect = absOffset <= 12;
+          if (isPerfect) {
+            t.x = prevX; // Encaje magnético perfecto
+            comboStreak += 1;
+            perfectCount += 1;
+            imbalance *= 0.65; // Estabiliza el árbol
+            const bonus = 200 + comboStreak * 50;
+            score += bonus;
+            audio.playPlacePerfect(comboStreak);
+            spawnParticles(t.x, t.y - t.h * 0.5, PALETTE.gold, 22);
+            spawnPopup(t.x, t.y - t.h - 16, `¡ENCAJE PERFECTO! +${bonus}`, PALETTE.gold);
+          } else {
+            comboStreak = 0;
+            imbalance += (offset / prevW) * 0.55;
+            treeSwayVel += (offset / prevW) * 2.2;
+            const pts = 100;
+            score += pts;
+            audio.playPlaceNormal();
+            spawnParticles(t.x, t.y - t.h * 0.5, PALETTE.snow, 12);
+            spawnPopup(t.x, t.y - t.h - 14, `+${pts} PTS`, PALETTE.cream);
+          }
+
+          t.lit = true;
+          stackedTiers.push(t);
+          cheerTimer = 1.1;
+
+          hudScore.textContent = Math.floor(score);
+          hudLevel.textContent = `${stackedTiers.length} / ${MAX_LEVELS}`;
+          treeMeterFill.style.height = `${(stackedTiers.length / MAX_LEVELS) * 100}%`;
+
+          // Comprobar si el desequilibrio acumulado volcó el árbol
+          if (Math.abs(imbalance) > 0.72) {
+            swingingTier = null;
+            audio.playTopple();
+            spawnPopup(centerX, t.y - 40, '¡EL ÁRBOL SE INCLINÓ DEMASIADO!', PALETTE.redBright);
+            finishGame(false);
+            return;
+          }
+
+          // Subir cámara si el árbol supera la mitad de la pantalla
+          const currentTopY = t.y - t.h;
+          if (currentTopY < H * 0.45) {
+            targetCameraY = (H * 0.45) - currentTopY;
+          }
+
+          // Comprobar si completó los 12 niveles para colocar la Estrella de Navidad
+          if (stackedTiers.length >= MAX_LEVELS) {
+            swingingTier = null;
+            score += 1000;
+            hudScore.textContent = Math.floor(score);
+            audio.playWinStar();
+            spawnParticles(t.x, t.y - t.h - 24, PALETTE.gold, 40);
+            spawnPopup(t.x, t.y - t.h - 46, '¡ESTRELLA DE ROCKEFELLER! +1000', PALETTE.gold);
+            finishGame(true);
+            return;
+          }
+
+          createNextSwingingTier();
+        }
+      }
+    }
+
+    // --- RENDERIZADO DEL ESCENARIO NAVIDEÑO DE NUEVA YORK ---
+    function drawNewYorkHolidayBackground(ctx) {
+      // Cielo invernal nocturno azul profundo sobre Brooklyn
+      const sky = ctx.createLinearGradient(0, 0, 0, groundY);
+      sky.addColorStop(0, PALETTE.skyTop);
+      sky.addColorStop(0.55, PALETTE.skyMid);
+      sky.addColorStop(1, '#1A2E52');
+      ctx.fillStyle = sky;
+      ctx.fillRect(0, 0, W, H);
+
+      // Luna invernal cálida y estrellas titilantes
+      ctx.fillStyle = 'rgba(255, 248, 220, 0.9)';
+      ctx.beginPath();
+      ctx.arc(W * 0.14, H * 0.15, 24, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Edificios tradicionales de ladrillo de Brooklyn (Brownstones) nevados
+      const buildings = [
+        { x: 0.00, w: 0.21, h: 0.64, color: '#4A1D1A', trim: '#2E110F', fireEscape: true },
+        { x: 0.20, w: 0.19, h: 0.54, color: '#5E2720', trim: '#381511', fireEscape: false },
+        { x: 0.61, w: 0.19, h: 0.56, color: '#54221C', trim: '#33120E', fireEscape: false },
+        { x: 0.79, w: 0.21, h: 0.66, color: '#471B18', trim: '#2B0F0D', fireEscape: true }
+      ];
+
+      for (const b of buildings) {
+        const bx = b.x * W;
+        const bw = b.w * W;
+        const bh = b.h * groundY;
+        const by = groundY - bh;
+
+        // Cuerpo principal de ladrillo
+        ctx.fillStyle = b.color;
+        ctx.strokeStyle = PALETTE.ink;
+        ctx.lineWidth = 2.5;
+        ctx.fillRect(bx, by, bw, bh);
+        ctx.strokeRect(bx, by, bw, bh);
+
+        // Cornisa superior clásica con gruesa capa de nieve acumulada
+        ctx.fillStyle = b.trim;
+        ctx.fillRect(bx - 3, by - 8, bw + 6, 12);
+        ctx.fillStyle = PALETTE.snow;
+        ctx.beginPath();
+        ctx.roundRect(bx - 4, by - 14, bw + 8, 9, 4);
+        ctx.fill();
+
+        // Ventanas iluminadas con marcos de piedra y nieve en el alféizar
+        const cols = bw > 145 ? 3 : 2;
+        const padX = bw / (cols + 1);
+        for (let wy = by + 24; wy < groundY - 38; wy += 44) {
+          for (let c = 1; c <= cols; c++) {
+            const wx = bx + c * padX - 11;
+            const lit = ((Math.floor(wx) + Math.floor(wy)) % 4 !== 0);
+            ctx.fillStyle = lit ? 'rgba(252, 211, 77, 0.78)' : '#141B2D';
+            ctx.fillRect(wx, wy, 22, 28);
+            ctx.strokeStyle = PALETTE.ink;
+            ctx.lineWidth = 1.8;
+            ctx.strokeRect(wx, wy, 22, 28);
+
+            // Nieve sobre el marco inferior de cada ventana
+            ctx.fillStyle = PALETTE.snow;
+            ctx.fillRect(wx - 2, wy + 26, 26, 4);
+          }
+        }
+
+        // Escaleras de incendios de hierro forjado nevadas en los edificios laterales
+        if (b.fireEscape) {
+          const feX = bx + bw * 0.16;
+          const feW = bw * 0.68;
+          ctx.strokeStyle = '#181C26';
+          ctx.lineWidth = 3;
+
+          for (let fy = by + 52; fy < groundY - 48; fy += 44) {
+            // Balcón metálico con baranda
+            ctx.strokeRect(feX, fy - 12, feW, 12);
+            // Barrotes verticales
+            ctx.lineWidth = 1.6;
+            for (let rx = feX + 8; rx < feX + feW; rx += 10) {
+              ctx.beginPath();
+              ctx.moveTo(rx, fy - 12);
+              ctx.lineTo(rx, fy);
+              ctx.stroke();
+            }
+            // Escalera diagonal conectando pisos
+            ctx.lineWidth = 2.6;
+            ctx.beginPath();
+            ctx.moveTo(feX + feW * 0.25, fy);
+            ctx.lineTo(feX + feW * 0.75, fy - 44);
+            ctx.stroke();
+
+            // Nieve acumulada sobre la plataforma de la escalera de incendios
+            ctx.fillStyle = PALETTE.snow;
+            ctx.fillRect(feX - 1, fy - 3, feW + 2, 3.5);
+          }
+        }
+      }
+
+      // Cartel de Neón Luminoso en el fondo: "Romy's & Cande's Christmas tree"
+      const signW = Math.min(390, W * 0.56);
+      const signH = 56;
+      const signX = W * 0.5 - signW * 0.5;
+      const signY = Math.max(76, groundY * 0.18);
+      const neonPulse = 0.88 + Math.sin(worldTime * 6) * 0.12;
+
+      ctx.save();
+      // Soportes metálicos desde los edificios hacia el cartel
+      ctx.strokeStyle = '#1E293B';
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.moveTo(signX - 18, signY + 14);
+      ctx.lineTo(signX, signY + 14);
+      ctx.moveTo(signX + signW, signY + 14);
+      ctx.lineTo(signX + signW + 18, signY + 14);
+      ctx.stroke();
+
+      // Caja oscura del letrero con borde neón rojo/dorado y nieve arriba
+      ctx.fillStyle = 'rgba(12, 18, 36, 0.92)';
+      ctx.shadowColor = `rgba(244, 63, 94, ${0.85 * neonPulse})`;
+      ctx.shadowBlur = 18;
+      ctx.strokeStyle = '#FF4D6D';
+      ctx.lineWidth = 3.5;
+      ctx.beginPath();
+      ctx.roundRect(signX, signY, signW, signH, 12);
+      ctx.fill();
+      ctx.stroke();
+
+      // Nieve acumulada en el borde superior del cartel de neón
+      ctx.shadowBlur = 0;
+      ctx.fillStyle = PALETTE.snow;
+      ctx.beginPath();
+      ctx.roundRect(signX + 4, signY - 5, signW - 8, 7, 4);
+      ctx.fill();
+
+      // Texto de neón brillante en dos líneas
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+
+      ctx.font = `800 ${Math.max(13, Math.round(signW * 0.056))}px Cinzel, serif`;
+      ctx.shadowColor = `rgba(255, 77, 109, ${neonPulse})`;
+      ctx.shadowBlur = 14;
+      ctx.fillStyle = '#FFE4E6';
+      ctx.fillText("Romy's & Cande's", W * 0.5, signY + 20);
+
+      ctx.font = `700 ${Math.max(11, Math.round(signW * 0.048))}px Cinzel, serif`;
+      ctx.shadowColor = `rgba(74, 222, 128, ${neonPulse})`;
+      ctx.shadowBlur = 14;
+      ctx.fillStyle = '#DCFCE7';
+      ctx.fillText('Christmas tree', W * 0.5, signY + 41);
+      ctx.restore();
+
+      // Faroles clásicos de Brooklyn con coronas navideñas y nieve
+      const lampPositions = [W * 0.24, W * 0.76];
+      for (const lx of lampPositions) {
+        ctx.fillStyle = '#1E293B';
+        ctx.fillRect(lx - 4, groundY - 138, 8, 138);
+
+        const glow = ctx.createRadialGradient(lx, groundY - 145, 4, lx, groundY - 145, 44);
+        glow.addColorStop(0, 'rgba(255, 236, 179, 0.85)');
+        glow.addColorStop(1, 'rgba(255, 236, 179, 0)');
+        ctx.fillStyle = glow;
+        ctx.beginPath();
+        ctx.arc(lx, groundY - 145, 44, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.fillStyle = '#FEF08A';
+        ctx.beginPath();
+        ctx.roundRect(lx - 8, groundY - 156, 16, 20, 4);
+        ctx.fill();
+
+        // Corona navideña
+        ctx.strokeStyle = '#166534';
+        ctx.lineWidth = 5.5;
+        ctx.beginPath();
+        ctx.arc(lx, groundY - 92, 12, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.fillStyle = PALETTE.redBright;
+        ctx.beginPath();
+        ctx.arc(lx, groundY - 104, 4, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      // Tomas de agua rojas (fire hydrants) nevadas en la acera de Brooklyn
+      const hydrantPositions = [W * 0.11, W * 0.89];
+      for (const hx of hydrantPositions) {
+        ctx.save();
+        ctx.translate(hx, groundY);
+
+        // Cuerpo rojo clásico de toma de agua de NYC
+        ctx.fillStyle = PALETTE.redBright;
+        ctx.strokeStyle = PALETTE.ink;
+        ctx.lineWidth = 2.4;
+        ctx.beginPath();
+        ctx.roundRect(-9, -30, 18, 30, 4);
+        ctx.fill();
+        ctx.stroke();
+
+        // Boquillas laterales y tapa superior
+        ctx.fillRect(-14, -22, 5, 7);
+        ctx.strokeRect(-14, -22, 5, 7);
+        ctx.fillRect(9, -22, 5, 7);
+        ctx.strokeRect(9, -22, 5, 7);
+
+        ctx.beginPath();
+        ctx.arc(0, -30, 9, Math.PI, 0);
+        ctx.fill();
+        ctx.stroke();
+
+        // Gorrito de nieve acumulada encima de la toma de agua
+        ctx.fillStyle = PALETTE.snow;
+        ctx.beginPath();
+        ctx.ellipse(0, -34, 10, 4.5, 0, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.restore();
+      }
+    }
+
+    function drawSnowyPlazaFloor(ctx) {
+      // Manto grueso de nieve en la plaza de Nueva York
+      ctx.fillStyle = PALETTE.snow;
+      ctx.fillRect(0, groundY, W, H - groundY);
+
+      ctx.fillStyle = PALETTE.snowShade;
+      ctx.fillRect(0, groundY + 18, W, H - groundY - 18);
+
+      // Base festiva roja y dorada del árbol en el centro
+      const cx = W * 0.5;
+      ctx.fillStyle = PALETTE.trunk;
+      ctx.strokeStyle = PALETTE.ink;
+      ctx.lineWidth = 3;
+      ctx.fillRect(cx - 22, groundY - 42, 44, 42);
+      ctx.strokeRect(cx - 22, groundY - 42, 44, 42);
+
+      // Macetero rojo navideño con moldura dorada
+      ctx.fillStyle = PALETTE.red;
+      ctx.beginPath();
+      ctx.roundRect(cx - 52, groundY - 22, 104, 24, 6);
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.fillStyle = PALETTE.gold;
+      ctx.fillRect(cx - 48, groundY - 14, 96, 5);
+    }
+
+    function drawPineTier(ctx, tier, lit = true) {
+      ctx.save();
+      ctx.translate(tier.x, tier.y);
+
+      const hw = tier.w * 0.5;
+      const h = tier.h;
+
+      // Rama frondosa triangular de pino
+      ctx.fillStyle = lit ? PALETTE.pineMid : PALETTE.pineDark;
+      ctx.strokeStyle = PALETTE.ink;
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.moveTo(-hw, 0);
+      ctx.lineTo(0, -h * 1.28);
+      ctx.lineTo(hw, 0);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+
+      // Capa gruesa de nieve blanca sobre las ramas del pino
+      ctx.fillStyle = PALETTE.snow;
+      ctx.beginPath();
+      ctx.moveTo(-hw * 0.85, -h * 0.16);
+      ctx.lineTo(0, -h * 1.28);
+      ctx.lineTo(hw * 0.85, -h * 0.16);
+      ctx.quadraticCurveTo(hw * 0.42, -h * 0.34, 0, -h * 0.22);
+      ctx.quadraticCurveTo(-hw * 0.42, -h * 0.34, -hw * 0.85, -h * 0.16);
+      ctx.closePath();
+      ctx.fill();
+
+      // Esferas navideñas y luces titilantes
+      if (tier.ornaments) {
+        for (let i = 0; i < tier.ornaments.length; i++) {
+          const orn = tier.ornaments[i];
+          const pulse = lit ? (0.8 + Math.sin(worldTime * 7 + i) * 0.25) : 0.7;
+          ctx.fillStyle = orn.color;
+          ctx.beginPath();
+          ctx.arc(orn.ox, orn.oy, 4.5 * pulse, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.lineWidth = 1.5;
+          ctx.strokeStyle = PALETTE.ink;
+          ctx.stroke();
+        }
+      }
+
+      ctx.restore();
+    }
+
+    // --- BUCLE DE RENDERIZADO ---
+    function render() {
+      ctx.save();
+
+      drawNewYorkHolidayBackground(ctx);
+
+      // Aplicar desplazamiento vertical suave de cámara conforme sube el árbol
+      ctx.save();
+      ctx.translate(0, cameraY);
+
+      drawSnowyPlazaFloor(ctx);
+
+      // Dibujar a ambos personajes femeninos al pie del pino animando y decorando
+      const cheerSpeed = cheerTimer > 0 ? worldTime * 11 : worldTime * 3.5;
+      const girlOffset = Math.min(185, W * 0.24);
+      drawBrunetteGirl(ctx, W * 0.5 - girlOffset, groundY - 66, 0.96, cheerSpeed, 1);
+      drawBlondeGirl(ctx, W * 0.5 + girlOffset, groundY - 66, 0.96, cheerSpeed, -1);
+
+      // Dibujar el pino apilado con ligero balanceo desde la base
+      ctx.save();
+      ctx.translate(W * 0.5, groundY - 42);
+      ctx.rotate(treeSwayAngle);
+      ctx.translate(-W * 0.5, -(groundY - 42));
+
+      for (const tier of stackedTiers) {
+        drawPineTier(ctx, tier, true);
+      }
+
+      // Si ganaron, coronar con la gran Estrella Dorada de Rockefeller resplandeciente
+      if (gameState === 'WON' && stackedTiers.length > 0) {
+        const topTier = stackedTiers[stackedTiers.length - 1];
+        const starY = topTier.y - topTier.h * 1.32;
+        const glow = ctx.createRadialGradient(topTier.x, starY, 4, topTier.x, starY, 64);
+        glow.addColorStop(0, 'rgba(255, 240, 179, 0.95)');
+        glow.addColorStop(1, 'rgba(245, 195, 66, 0)');
+        ctx.fillStyle = glow;
+        ctx.beginPath();
+        ctx.arc(topTier.x, starY, 64, 0, Math.PI * 2);
+        ctx.fill();
+
+        drawStarShape(ctx, topTier.x, starY, 5, 24, 10, PALETTE.gold);
+      }
+
+      ctx.restore();
+
+      // Dibujar la rama nevada oscilando en el aire lista para soltar
+      if (swingingTier) {
+        // Línea guía sutil hacia abajo
+        if (!swingingTier.dropping) {
+          ctx.strokeStyle = 'rgba(245, 195, 66, 0.25)';
+          ctx.setLineDash([6, 6]);
+          ctx.lineWidth = 2;
+          ctx.beginPath();
+          ctx.moveTo(swingingTier.x, swingingTier.y);
+          ctx.lineTo(swingingTier.x, swingingTier.y + 85);
+          ctx.stroke();
+          ctx.setLineDash([]);
+        }
+        drawPineTier(ctx, swingingTier, false);
+      }
+
+      // Fragmentos cayendo si pierde el equilibrio
+      for (const d of fallingDebris) {
+        ctx.save();
+        ctx.translate(d.x, d.y);
+        ctx.rotate(d.rot);
+        drawPineTier(ctx, { x: 0, y: 0, w: d.w, h: d.h, ornaments: d.ornaments }, false);
+        ctx.restore();
+      }
+
+      // Partículas de nieve y chispas doradas
+      for (const p of particles) {
+        ctx.fillStyle = p.color;
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      // Textos flotantes
+      for (const pop of popups) {
+        ctx.save();
+        ctx.font = '700 17px Cinzel, serif';
+        ctx.textAlign = 'center';
+        ctx.lineWidth = 4;
+        ctx.strokeStyle = PALETTE.ink;
+        ctx.strokeText(pop.text, pop.x, pop.y);
+        ctx.fillStyle = pop.color;
+        ctx.fillText(pop.text, pop.x, pop.y);
+        ctx.restore();
+      }
+
+      ctx.restore(); // Fin cámara
+
+      // Copos de nieve en primer plano
+      ctx.fillStyle = 'rgba(255, 255, 255, 0.85)';
+      for (const s of snowflakes) {
+        ctx.beginPath();
+        ctx.arc(s.x, s.y, s.r, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      ctx.restore();
+    }
+
+    function loop(ts) {
+      if (!lastTime) lastTime = ts;
+      const dt = Math.min((ts - lastTime) / 1000, 0.05);
+      lastTime = ts;
+
+      update(dt);
+      render();
+      requestAnimationFrame(loop);
+    }
+
+    window.addEventListener('resize', resize);
+    window.onload = () => {
+      resize();
+      requestAnimationFrame(loop);
+    };
+  </script>
+</body>
+</html>

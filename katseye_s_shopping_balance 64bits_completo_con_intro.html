@@ -1,0 +1,3387 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Katseye's Shopping Balance • Glam Dressing Room Edition</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@700;800&family=Fredoka:wght@500;600;700&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --glam-plum: #230B1C;
+      --glam-velvet: #3B122E;
+      --glam-pink: #EC4899;
+      --glam-pink-bright: #F472B6;
+      --glam-gold: #F5C342;
+      --glam-gold-light: #FFF0B3;
+      --glam-cream: #FFFDF9;
+      --ink: #1C0A16;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      user-select: none;
+      -webkit-user-select: none;
+      touch-action: none;
+    }
+
+    html, body {
+      width: 100%;
+      height: 100%;
+      background-color: #140510;
+      font-family: 'Fredoka', sans-serif;
+      overflow: hidden;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      color: var(--glam-cream);
+    }
+
+    #glam-stage {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      max-width: 1040px;
+      max-height: 100vh;
+      background: var(--glam-plum);
+      border-left: 4px solid var(--glam-gold);
+      border-right: 4px solid var(--glam-gold);
+      box-shadow: 0 25px 80px rgba(0, 0, 0, 0.94);
+      overflow: hidden;
+    }
+
+    canvas#gameCanvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      image-rendering: auto;
+    }
+
+    #squad-preview-canvas {
+      width: 390px;
+      height: 165px;
+      margin: 4px auto 10px auto;
+      display: block;
+      border-radius: 16px;
+      background: rgba(255, 255, 255, 0.05);
+      border: 2px solid rgba(245, 195, 66, 0.38);
+      image-rendering: auto;
+    }
+
+    #squad-preview-canvas {
+      width: 390px;
+      height: 165px;
+      margin: 4px auto 10px auto;
+      display: block;
+      border-radius: 16px;
+      background: rgba(255, 255, 255, 0.05);
+      border: 2px solid rgba(245, 195, 66, 0.38);
+      image-rendering: pixelated;
+      image-rendering: crisp-edges;
+    }
+
+    /* HUD Superior Glam */
+    #hud {
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 100%;
+      padding: 12px 16px;
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 10px;
+      z-index: 12;
+      pointer-events: none;
+    }
+
+    .hud-pill {
+      background: rgba(35, 11, 28, 0.88);
+      border: 2.5px solid var(--glam-gold);
+      border-radius: 16px;
+      padding: 6px 14px;
+      box-shadow: 0 5px 0 rgba(0, 0, 0, 0.6);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      backdrop-filter: blur(4px);
+    }
+
+    .hud-label {
+      font-family: 'Cinzel', serif;
+      font-size: 0.66rem;
+      letter-spacing: 1px;
+      color: var(--glam-gold);
+      text-transform: uppercase;
+    }
+
+    .hud-val {
+      font-size: 1.35rem;
+      font-weight: 700;
+      color: var(--glam-cream);
+      line-height: 1.15;
+    }
+
+    .hud-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      pointer-events: auto;
+    }
+
+    .hud-btn {
+      background: linear-gradient(180deg, #EC4899, #BE185D);
+      border: 2.5px solid var(--glam-gold);
+      border-radius: 14px;
+      padding: 8px 12px;
+      color: var(--glam-cream);
+      font-family: 'Cinzel', serif;
+      font-size: 0.78rem;
+      font-weight: 700;
+      cursor: pointer;
+      box-shadow: 0 4px 0 rgba(0, 0, 0, 0.65);
+    }
+
+    .hud-btn:active {
+      transform: translateY(2px);
+    }
+
+    /* Medidor lateral de equilibrio */
+    #balance-meter-wrap {
+      position: absolute;
+      right: 16px;
+      top: 86px;
+      bottom: 92px;
+      width: 16px;
+      background: rgba(35, 11, 28, 0.8);
+      border: 2px solid var(--glam-gold);
+      border-radius: 99px;
+      padding: 2px;
+      display: flex;
+      flex-direction: column-reverse;
+      z-index: 10;
+      pointer-events: none;
+    }
+
+    #balance-fill {
+      width: 100%;
+      height: 0%;
+      background: linear-gradient(0deg, #EC4899, #F5C342);
+      border-radius: 99px;
+      transition: height 0.22s ease;
+    }
+
+    /* Botón inferior de acción */
+    #drop-bar {
+      position: absolute;
+      bottom: 14px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 15;
+      pointer-events: auto;
+    }
+
+    .drop-btn {
+      background: linear-gradient(180deg, #F472B6, #DB2777);
+      border: 3px solid var(--glam-gold);
+      border-radius: 99px;
+      padding: 11px 28px;
+      color: var(--glam-cream);
+      font-family: 'Cinzel', serif;
+      font-size: 0.98rem;
+      font-weight: 800;
+      letter-spacing: 1px;
+      cursor: pointer;
+      box-shadow: 0 6px 0 #701A45, 0 12px 26px rgba(0, 0, 0, 0.65);
+      white-space: nowrap;
+    }
+
+    .drop-btn:active {
+      transform: translateY(3px);
+      box-shadow: 0 3px 0 #701A45;
+    }
+
+    /* Modales de Inicio y Final */
+    .overlay {
+      position: absolute;
+      inset: 0;
+      background: rgba(18, 5, 14, 0.85);
+      backdrop-filter: blur(5px);
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      padding: 16px;
+      z-index: 30;
+      overflow-y: auto;
+    }
+
+    .overlay.hidden {
+      display: none;
+    }
+
+    .modal-card {
+      background: linear-gradient(180deg, #3B122E 0%, #21091A 100%);
+      border: 4px solid var(--glam-gold);
+      border-radius: 26px;
+      padding: 20px 24px;
+      max-width: 570px;
+      width: 100%;
+      text-align: center;
+      box-shadow: 0 14px 0 #0D030A, 0 28px 65px rgba(0, 0, 0, 0.92);
+    }
+
+    .glam-badge {
+      display: inline-block;
+      background: #BE185D;
+      border: 2px solid var(--glam-gold);
+      color: var(--glam-gold);
+      font-family: 'Cinzel', serif;
+      font-size: 0.74rem;
+      padding: 4px 14px;
+      border-radius: 99px;
+      letter-spacing: 1.4px;
+      margin-bottom: 6px;
+    }
+
+    .modal-title {
+      font-family: 'Cinzel', serif;
+      font-size: 1.85rem;
+      color: var(--glam-cream);
+      text-shadow: 0 3px 0 #0D030A;
+      line-height: 1.15;
+      margin-bottom: 8px;
+    }
+
+    #squad-preview-canvas {
+      width: 390px;
+      height: 165px;
+      margin: 4px auto 10px auto;
+      display: block;
+      border-radius: 16px;
+      background: rgba(255, 255, 255, 0.05);
+      border: 2px solid rgba(245, 195, 66, 0.38);
+    }
+
+    .rules-box {
+      background: rgba(15, 4, 12, 0.65);
+      border: 2px solid rgba(245, 195, 66, 0.35);
+      border-radius: 16px;
+      padding: 10px 14px;
+      margin-bottom: 12px;
+      text-align: left;
+      font-size: 0.87rem;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      line-height: 1.35;
+    }
+
+    .rule-item {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .pill-tag {
+      background: #BE185D;
+      color: var(--glam-gold);
+      font-family: 'Cinzel', serif;
+      font-size: 0.69rem;
+      font-weight: 700;
+      padding: 3px 8px;
+      border-radius: 8px;
+      min-width: 84px;
+      text-align: center;
+    }
+
+    .btn-action {
+      background: linear-gradient(180deg, #F7CE5B, #D99B1E);
+      color: #1F0918;
+      border: 3px solid #FFF5D6;
+      border-radius: 16px;
+      padding: 13px 24px;
+      width: 100%;
+      font-family: 'Cinzel', serif;
+      font-size: 1.2rem;
+      font-weight: 800;
+      letter-spacing: 1px;
+      cursor: pointer;
+      box-shadow: 0 6px 0 #704B06;
+    }
+
+    .btn-action:hover {
+      filter: brightness(1.06);
+    }
+
+    .btn-action:active {
+      transform: translateY(3px);
+      box-shadow: 0 3px 0 #704B06;
+    }
+
+    .record-line {
+      margin-top: 10px;
+      font-family: 'Cinzel', serif;
+      font-size: 0.85rem;
+      color: var(--glam-gold);
+    }
+
+    .stats-box {
+      background: rgba(15, 4, 12, 0.75);
+      border: 2px solid var(--glam-gold);
+      border-radius: 16px;
+      padding: 12px 16px;
+      margin: 12px 0 14px 0;
+    }
+
+    .big-score {
+      font-size: 2.5rem;
+      font-weight: 700;
+      color: var(--glam-gold);
+      line-height: 1.1;
+    }
+
+    /* Barra inferior de la película de introducción */
+    #intro-movie-hud {
+      position: absolute;
+      bottom: 0;
+      left: 0;
+      width: 100%;
+      background: linear-gradient(0deg, rgba(16, 4, 13, 0.95) 0%, rgba(16, 4, 13, 0.72) 75%, transparent 100%);
+      padding: 14px 20px 14px 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      z-index: 25;
+    }
+
+    #intro-movie-hud.hidden {
+      display: none;
+    }
+
+    #intro-progress-track {
+      width: 100%;
+      height: 7px;
+      background: rgba(255, 253, 249, 0.22);
+      border-radius: 99px;
+      overflow: hidden;
+      border: 1px solid rgba(245, 195, 66, 0.5);
+    }
+
+    #intro-progress-fill {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, #EC4899, #F5C342, #38BDF8);
+      border-radius: 99px;
+    }
+
+    .intro-bar-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+    }
+
+    #intro-act-label {
+      font-family: 'Cinzel', serif;
+      font-size: 0.85rem;
+      font-weight: 800;
+      color: var(--glam-gold);
+      letter-spacing: 0.8px;
+    }
+
+    .skip-intro-btn {
+      background: linear-gradient(180deg, #F7CE5B, #D99B1E);
+      color: #1F0918;
+      border: 2.5px solid #FFF5D6;
+      border-radius: 12px;
+      padding: 7px 16px;
+      font-family: 'Cinzel', serif;
+      font-size: 0.82rem;
+      font-weight: 800;
+      cursor: pointer;
+      box-shadow: 0 3px 0 #704B06;
+    }
+
+    @media (max-width: 600px) {
+      .modal-title { font-size: 1.42rem; }
+      .hud-val { font-size: 1.08rem; }
+      #squad-preview-canvas { width: 315px; height: 138px; }
+      #intro-act-label { font-size: 0.72rem; }
+    }
+  </style>
+</head>
+<body>
+  <div id="glam-stage">
+    <canvas id="gameCanvas"></canvas>
+
+    <!-- HUD Superior con Score Total y Score del Nivel -->
+    <div id="hud">
+      <div class="hud-pill">
+        <span class="hud-label">Puntos Totales</span>
+        <span class="hud-val" id="hud-score">0</span>
+      </div>
+
+      <div class="hud-pill">
+        <span class="hud-label" id="hud-level-label">Nivel 1: Bolsas VIP</span>
+        <span class="hud-val" id="hud-level-score">0 / 2500</span>
+      </div>
+
+      <div class="hud-actions">
+        <div class="hud-pill" style="pointer-events:none;">
+          <span class="hud-label">Récord</span>
+          <span class="hud-val" id="hud-best">0</span>
+        </div>
+        <button class="hud-btn" id="audio-btn">🔊 POP GLAM</button>
+        <button class="hud-btn" id="pause-btn">⏸ PAUSA</button>
+        <button class="hud-btn" id="exit-btn" style="background:linear-gradient(180deg, #64748B, #334155);">🚪 SALIR</button>
+      </div>
+    </div>
+
+    <!-- Medidor lateral de inclinación -->
+    <div id="balance-meter-wrap" title="Indicador de Equilibrio">
+      <div id="balance-fill"></div>
+    </div>
+
+    <!-- Botón de acción -->
+    <div id="drop-bar">
+      <button class="drop-btn" id="drop-btn">🛍️ SOLTAR BOLSA VIP</button>
+    </div>
+
+    <!-- HUD de Película Introductoria -->
+    <div id="intro-movie-hud" class="hidden">
+      <div id="intro-progress-track">
+        <div id="intro-progress-fill"></div>
+      </div>
+      <div class="intro-bar-row">
+        <div id="intro-act-label">INTRODUCCIÓN • GALERÍA CENTRAL DEL SHOPPING</div>
+        <div style="display:flex; gap:8px; align-items:center;">
+          <button class="skip-intro-btn" id="intro-pause-btn" style="background:linear-gradient(180deg, #F472B6, #DB2777); color:#FFFDF9;">⏸ PAUSA</button>
+          <button class="skip-intro-btn" id="intro-exit-btn" style="background:linear-gradient(180deg, #64748B, #334155); color:#FFFDF9;">🚪 SALIR</button>
+          <button class="skip-intro-btn" id="skip-intro-btn">SALTAR INTRO ➔</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Modal de Pausa -->
+    <div id="pause-modal" class="overlay hidden">
+      <div class="modal-card">
+        <div class="glam-badge">BACKSTAGE • JUEGO EN PAUSA</div>
+        <h2 class="modal-title">Descanso en el Vestidor</h2>
+        <p style="color:#FCE7F3; font-size:0.95rem; margin-bottom:16px;">
+          Daniela, Megan, Yoonchae, Lara y Sophia sostienen la bandeja mientras descansás. ¿Qué querés hacer?
+        </p>
+        <div style="display:flex; flex-direction:column; gap:10px;">
+          <button class="btn-action" id="resume-btn">▶ CONTINUAR</button>
+          <button class="btn-action" id="pause-exit-btn" style="background:linear-gradient(180deg, #64748B, #334155); color:#FFFDF9; border-color:#F5C342; box-shadow:0 6px 0 #1E293B;">🚪 SALIR AL INICIO (HOME)</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Pantalla de Inicio (Post-Intro o Directo) -->
+    <div id="start-screen" class="overlay">
+      <div class="modal-card">
+        <div class="glam-badge">BACKSTAGE DRESSING ROOM • 4 NIVELES VIP</div>
+        <h1 class="modal-title" id="start-modal-title">Katseye's Shopping Balance</h1>
+        <p id="post-intro-story" style="color:#FDE047; font-size:0.98rem; font-weight:700; margin-bottom:8px; line-height:1.35;">
+          ¡Mirá la película de compras de Katseye y luego acomodá todas sus bolsas en el vestidor Glam!
+        </p>
+
+        <canvas id="squad-preview-canvas" width="780" height="330"></canvas>
+
+        <div class="rules-box">
+          <div class="rule-item">
+            <span class="pill-tag">4 NIVELES</span>
+            <span>Alcanzá <strong>2.500 puntos en cada nivel</strong> para avanzar: <strong>1. Bolsas VIP</strong> ➔ <strong>2. Cajas de Zapatos</strong> ➔ <strong>3. Cofres de Collar</strong> ➔ <strong>4. Gafas de Diseño</strong>.</span>
+          </div>
+          <div class="rule-item">
+            <span class="pill-tag" style="background:#8B5CF6;">PRECISIÓN</span>
+            <span>Cada etapa tiene piezas más compactas y desafiantes. ¡Alinealas al centro para lograr <strong>Encajes Glam</strong>!</span>
+          </div>
+          <div class="rule-item">
+            <span class="pill-tag" style="background:#06B6D4;">FINALE</span>
+            <span>Superá los 4 niveles para desbloquear el <strong>show final con micrófonos y reflectores</strong>.</span>
+          </div>
+        </div>
+
+        <div style="display:flex; flex-direction:column; gap:9px;">
+          <button class="btn-action" id="watch-intro-btn">🎬 VER PELÍCULA INTRO Y JUGAR</button>
+          <button class="btn-action" id="start-btn" style="background:linear-gradient(180deg, #F472B6, #DB2777); color:#FFFDF9; border-color:#F5C342; box-shadow:0 6px 0 #701A45; font-size:1.02rem; padding:10px 20px;">
+            ¡EMPEZAR A ACOMODAR EN EL VESTIDOR!
+          </button>
+        </div>
+        <div class="record-line">RÉCORD FASHION: <span id="start-best">0</span> PTS</div>
+      </div>
+    </div>
+
+    <!-- Pantalla Final -->
+    <div id="end-screen" class="overlay hidden">
+      <div class="modal-card">
+        <div class="glam-badge" id="end-badge">VESTIDOR VIP • KATSEYE</div>
+        <h2 class="modal-title" id="end-title">¡Equilibrio Perfecto!</h2>
+        <p id="end-subtitle" style="color:#FCE7F3; font-size:0.94rem;">¡Las cinco integrantes mantuvieron todas las compras en pie!</p>
+
+        <div class="stats-box">
+          <div class="hud-label">Puntuación Total Final</div>
+          <div class="big-score" id="end-score">0</div>
+          <div id="end-record-tag" style="display:none; background:#BE185D; color:#F5C342; font-family:'Cinzel',serif; font-size:0.78rem; padding:3px 12px; border-radius:99px; margin-top:6px;">
+            ★ ¡NUEVO RÉCORD EN EL VESTIDOR! ★
+          </div>
+          <div style="margin-top:10px; font-size:0.9rem; color:#FBCFE8;">
+            🛍️ Artículos apilados: <strong id="end-bags">0</strong> &nbsp;|&nbsp; ✨ Encajes Glam: <strong id="end-perfects">0</strong>
+          </div>
+        </div>
+
+        <button class="btn-action" id="restart-btn">VOLVER A JUGAR</button>
+        <div class="record-line">MEJOR MARCA: <span id="end-best">0</span> PTS</div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    /**
+     * =========================================================================
+     * KATSEYE'S SHOPPING BALANCE
+     * Juego de equilibrio en un vestidor glamoroso protagonizado por Daniela,
+     * Megan, Yoonchae, Lara y Sophia con 4 niveles progresivos y concierto final.
+     * =========================================================================
+     */
+
+    const PALETTE = {
+      wallTop: '#1E0818',
+      wallMid: '#441437',
+      gold: '#F5C342',
+      goldBright: '#FFF3B0',
+      pinkBright: '#EC4899',
+      pinkSoft: '#FBCFE8',
+      cream: '#FFFDF9',
+      ink: '#1C0A16',
+      mirrorGlass: '#FCE7F3',
+      floorWood: '#4A1D38'
+    };
+
+    // --- MOTOR DE AUDIO POP GLAM SINTETIZADO ---
+    class GlamAudioEngine {
+      constructor() {
+        this.ctx = null;
+        this.muted = false;
+        this.timer = null;
+        this.step = 0;
+        this.notes = [
+          523.25, 0, 659.25, 783.99, 659.25, 0, 587.33, 523.25,
+          440.00, 0, 523.25, 659.25, 587.33, 0, 493.88, 0,
+          523.25, 0, 659.25, 783.99, 880.00, 0, 783.99, 659.25,
+          587.33, 659.25, 587.33, 493.88, 523.25, 0, 0, 0
+        ];
+      }
+
+      init() {
+        if (!this.ctx) {
+          const AC = window.AudioContext || window.webkitAudioContext;
+          if (AC) this.ctx = new AC();
+        }
+        if (this.ctx && this.ctx.state === 'suspended') {
+          this.ctx.resume();
+        }
+      }
+
+      startMusic() {
+        this.init();
+        if (this.timer) return;
+        this.step = 0;
+        this.timer = setInterval(() => {
+          if (this.muted || (gameState !== 'PLAYING' && gameState !== 'WON' && gameState !== 'INTRO_MOVIE')) return;
+          const f = this.notes[this.step % this.notes.length];
+          if (f > 0) {
+            this.playTone(f, 'triangle', 0.16, 0, 0.042);
+          }
+          this.step++;
+        }, 185);
+      }
+
+      stopMusic() {
+        if (this.timer) {
+          clearInterval(this.timer);
+          this.timer = null;
+        }
+      }
+
+      playTone(freq, type, dur, delay = 0, vol = 0.14, slide = null) {
+        if (this.muted || !freq) return;
+        this.init();
+        if (!this.ctx) return;
+
+        const now = this.ctx.currentTime + delay;
+        const osc = this.ctx.createOscillator();
+        const gain = this.ctx.createGain();
+        osc.type = type;
+        osc.frequency.setValueAtTime(freq, now);
+        if (slide) osc.frequency.exponentialRampToValueAtTime(slide, now + dur);
+
+        gain.gain.setValueAtTime(vol, now);
+        gain.gain.exponentialRampToValueAtTime(0.0008, now + dur);
+
+        osc.connect(gain);
+        gain.connect(this.ctx.destination);
+        osc.start(now);
+        osc.stop(now + dur);
+      }
+
+      playPlaceNormal() {
+        this.playTone(440, 'sine', 0.14, 0, 0.14);
+        this.playTone(554.37, 0.18, 0.05, 0.14);
+      }
+
+      playPlacePerfect(combo) {
+        const boost = Math.min(combo * 24, 180);
+        this.playTone(523.25 + boost, 'triangle', 0.15, 0.00, 0.16);
+        this.playTone(659.25 + boost, 'triangle', 0.15, 0.06, 0.16);
+        this.playTone(783.99 + boost, 'sine',     0.24, 0.12, 0.18);
+        this.playTone(1046.50 + boost, 'sine',    0.32, 0.18, 0.15);
+      }
+
+      playWinQueen() {
+        const notes = [523.25, 659.25, 783.99, 1046.50, 987.77, 1046.50];
+        notes.forEach((f, i) => this.playTone(f, 'sine', 0.30, i * 0.11, 0.16));
+      }
+
+      playTopple() {
+        this.playTone(300, 'sawtooth', 0.24, 0.00, 0.15, 160);
+        this.playTone(210, 'sawtooth', 0.34, 0.16, 0.15, 95);
+      }
+    }
+
+    const audio = new GlamAudioEngine();
+
+    // =========================================================================
+    // MOTOR DE SPRITES 64-BIT CEL-SHADED / DREAMCAST / MAME NAOMI (256x448 PX)
+    // Compila cada integrante en ultra resolución (256x448 px) con iluminación
+    // volumétrica de estudio, rim-light dorado/magenta, sombreado cel-shaded 3D,
+    // brillos especulares en cabello/ojos y contorno fino tipo Dreamcast/Naomi.
+    // =========================================================================
+
+    const SPRITE_W = 256;
+    const SPRITE_H = 448;
+    const spriteCache64Bit = new Map();
+
+    function applyDreamcastCelOutline(sctx, w, h, outlineColor = '#160412') {
+      const img = sctx.getImageData(0, 0, w, h);
+      const data = img.data;
+      const copy = new Uint8ClampedArray(data);
+      const rO = parseInt(outlineColor.slice(1, 3), 16);
+      const gO = parseInt(outlineColor.slice(3, 5), 16);
+      const bO = parseInt(outlineColor.slice(5, 7), 16);
+
+      const alphaAt = (px, py) => {
+        if (px < 0 || py < 0 || px >= w || py >= h) return 0;
+        return copy[(py * w + px) * 4 + 3];
+      };
+
+      for (let y = 2; y < h - 2; y++) {
+        for (let x = 2; x < w - 2; x++) {
+          const idx = (y * w + x) * 4;
+          if (copy[idx + 3] < 45) {
+            const maxN = Math.max(
+              alphaAt(x - 1, y), alphaAt(x + 1, y),
+              alphaAt(x, y - 1), alphaAt(x, y + 1),
+              alphaAt(x - 2, y) * 0.65, alphaAt(x + 2, y) * 0.65,
+              alphaAt(x, y - 2) * 0.65, alphaAt(x, y + 2) * 0.65
+            );
+            if (maxN > 140) {
+              data[idx] = rO;
+              data[idx + 1] = gO;
+              data[idx + 2] = bO;
+              data[idx + 3] = Math.min(255, Math.round(maxN * 0.94));
+            }
+          }
+        }
+      }
+      sctx.putImageData(img, 0, 0);
+    }
+
+    function paintDreamcastFace(s, cx, cy, skin, skinShade, skinHi, irisTop, irisBot, lipColor, singing = false) {
+      s.save();
+      // Iluminación 3D volumétrica de rostro estilo Dreamcast / Jet Set Radio / Naomi
+      const faceGrad = s.createRadialGradient(cx - 5, cy - 6, 3, cx, cy, 21);
+      faceGrad.addColorStop(0, skinHi);
+      faceGrad.addColorStop(0.58, skin);
+      faceGrad.addColorStop(1, skinShade);
+
+      s.fillStyle = faceGrad;
+      s.beginPath();
+      s.moveTo(cx - 15.5, cy - 10);
+      s.quadraticCurveTo(cx - 16.5, cy + 8, cx, cy + 18.5);
+      s.quadraticCurveTo(cx + 16.5, cy + 8, cx + 15.5, cy - 10);
+      s.quadraticCurveTo(cx + 14.5, cy - 19.5, cx, cy - 19.5);
+      s.quadraticCurveTo(cx - 14.5, cy - 19.5, cx - 15.5, cy - 10);
+      s.closePath();
+      s.fill();
+
+      // Rim-light dorado sutil en el contorno izquierdo de la mejilla
+      s.strokeStyle = 'rgba(255, 243, 176, 0.55)';
+      s.lineWidth = 1.4;
+      s.beginPath();
+      s.moveTo(cx - 14.5, cy - 8);
+      s.quadraticCurveTo(cx - 15.2, cy + 6, cx - 2, cy + 17);
+      s.stroke();
+
+      // Cejas arqueadas definidas
+      s.strokeStyle = '#24100A';
+      s.lineWidth = 2.0;
+      s.lineCap = 'round';
+      s.beginPath();
+      s.moveTo(cx - 12, cy - 7);
+      s.quadraticCurveTo(cx - 8, cy - 10.5, cx - 4, cy - 7.5);
+      s.moveTo(cx + 4, cy - 7.5);
+      s.quadraticCurveTo(cx + 8, cy - 10.5, cx + 12, cy - 7);
+      s.stroke();
+
+      // Ojos Cel-Shaded 64-Bit con iris multicapa y triple destello especular
+      for (const side of [-1, 1]) {
+        const ex = cx + side * 7.5;
+        const ey = cy - 2.5;
+
+        s.fillStyle = '#FFFFFF';
+        s.beginPath();
+        s.ellipse(ex, ey, 4.5, 5.0, 0, 0, Math.PI * 2);
+        s.fill();
+
+        const irisG = s.createLinearGradient(ex, ey - 4.5, ex, ey + 4.5);
+        irisG.addColorStop(0, irisTop);
+        irisG.addColorStop(0.55, irisBot);
+        irisG.addColorStop(1, '#F59E0B');
+        s.fillStyle = irisG;
+        s.beginPath();
+        s.arc(ex, ey + 0.3, 3.2, 0, Math.PI * 2);
+        s.fill();
+
+        s.fillStyle = '#12060C';
+        s.beginPath();
+        s.arc(ex, ey + 0.4, 1.55, 0, Math.PI * 2);
+        s.fill();
+
+        s.fillStyle = '#FFFFFF';
+        s.beginPath();
+        s.arc(ex - 1.15, ey - 1.4, 1.15, 0, Math.PI * 2);
+        s.arc(ex + 1.05, ey + 1.25, 0.6, 0, Math.PI * 2);
+        s.fill();
+
+        s.strokeStyle = '#160412';
+        s.lineWidth = 1.9;
+        s.beginPath();
+        s.arc(ex, ey, 4.7, Math.PI * 1.06, Math.PI * 1.94);
+        s.stroke();
+      }
+
+      // Rubor volumétrico en mejillas
+      const blushG = s.createRadialGradient(cx - 10.5, cy + 4, 0.5, cx - 10.5, cy + 4, 4.2);
+      blushG.addColorStop(0, 'rgba(244, 114, 182, 0.48)');
+      blushG.addColorStop(1, 'rgba(244, 114, 182, 0)');
+      s.fillStyle = blushG;
+      s.beginPath();
+      s.arc(cx - 10.5, cy + 4, 4.2, 0, Math.PI * 2);
+      s.fill();
+
+      const blushG2 = s.createRadialGradient(cx + 10.5, cy + 4, 0.5, cx + 10.5, cy + 4, 4.2);
+      blushG2.addColorStop(0, 'rgba(244, 114, 182, 0.48)');
+      blushG2.addColorStop(1, 'rgba(244, 114, 182, 0)');
+      s.fillStyle = blushG2;
+      s.beginPath();
+      s.arc(cx + 10.5, cy + 4, 4.2, 0, Math.PI * 2);
+      s.fill();
+
+      // Naricita 3D con brillo
+      s.strokeStyle = skinShade;
+      s.lineWidth = 1.6;
+      s.beginPath();
+      s.moveTo(cx, cy + 1);
+      s.lineTo(cx - 1, cy + 5.5);
+      s.lineTo(cx + 1.5, cy + 6);
+      s.stroke();
+      s.fillStyle = skinHi;
+      s.beginPath();
+      s.arc(cx - 0.3, cy + 4.8, 0.9, 0, Math.PI * 2);
+      s.fill();
+
+      // Labios con brillo glossy 64-bit o boca cantando
+      if (singing) {
+        s.fillStyle = '#9D174D';
+        s.beginPath();
+        s.ellipse(cx, cy + 11, 4.3, 4.8, 0, 0, Math.PI * 2);
+        s.fill();
+        s.fillStyle = '#FDA4AF';
+        s.beginPath();
+        s.ellipse(cx, cy + 12.6, 2.7, 2.1, 0, 0, Math.PI * 2);
+        s.fill();
+      } else {
+        s.fillStyle = lipColor;
+        s.beginPath();
+        s.moveTo(cx - 5.2, cy + 10.5);
+        s.quadraticCurveTo(cx, cy + 8.2, cx + 5.2, cy + 10.5);
+        s.quadraticCurveTo(cx, cy + 14.8, cx - 5.2, cy + 10.5);
+        s.closePath();
+        s.fill();
+
+        s.fillStyle = 'rgba(255, 255, 255, 0.78)';
+        s.beginPath();
+        s.ellipse(cx, cy + 11.4, 2.4, 0.9, 0, 0, Math.PI * 2);
+        s.fill();
+      }
+      s.restore();
+    }
+
+    function paintDreamcastMic(s, mx, my) {
+      s.save();
+      const bodyG = s.createLinearGradient(mx - 2.5, my, mx + 2.5, my);
+      bodyG.addColorStop(0, '#52525B');
+      bodyG.addColorStop(0.5, '#18181B');
+      bodyG.addColorStop(1, '#09090B');
+      s.fillStyle = bodyG;
+      s.fillRect(mx - 2.4, my, 4.8, 17);
+
+      const micG = s.createRadialGradient(mx - 1.5, my - 6, 1, mx, my - 4, 6.5);
+      micG.addColorStop(0, '#FFFFFF');
+      micG.addColorStop(0.35, '#FDE047');
+      micG.addColorStop(0.75, '#D97706');
+      micG.addColorStop(1, '#78350F');
+      s.fillStyle = micG;
+      s.beginPath();
+      s.arc(mx, my - 4, 5.6, 0, Math.PI * 2);
+      s.fill();
+      s.restore();
+    }
+
+    function getMember64BitSprite(memberIdx, mode = 'hold', step = 0) {
+      const key = `dc64_${memberIdx}_${mode}_${step}`;
+      if (spriteCache64Bit.has(key)) return spriteCache64Bit.get(key);
+
+      const off = document.createElement('canvas');
+      off.width = SPRITE_W;
+      off.height = SPRITE_H;
+      const s = off.getContext('2d');
+      s.imageSmoothingEnabled = true;
+      s.imageSmoothingQuality = 'high';
+
+      // Escalamos el espacio de diseño 2x (128x224 -> 256x448) para obtener curvas suaves de 64 bits
+      s.save();
+      s.scale(2, 2);
+      s.lineCap = 'round';
+      s.lineJoin = 'round';
+
+      const cx = 64;
+      const strideL = mode === 'walk' ? (step === 1 ? -4 : (step === 2 ? 4 : 0)) : 0;
+      const strideR = -strideL;
+      const isConcert = mode === 'concert';
+
+      if (memberIdx === 0) {
+        // 1. DANIELA (64-Bit Dreamcast / Naomi Cel-Shaded)
+        const SKIN = '#E7B693', SHADE = '#B8805A', HI = '#FBDCC4';
+        const HAIR = '#241410', HAIR_HI = '#6D4335';
+
+        const hairG = s.createLinearGradient(cx - 28, 24, cx + 28, 122);
+        hairG.addColorStop(0, HAIR_HI);
+        hairG.addColorStop(0.45, HAIR);
+        hairG.addColorStop(1, '#120806');
+        s.fillStyle = hairG;
+        for (let wy = 24; wy < 122; wy += 7.5) {
+          const wave = Math.sin(wy * 0.25) * 3.2;
+          s.beginPath();
+          s.arc(cx - 21 - wave, wy, 9.6, 0, Math.PI * 2);
+          s.arc(cx + 21 + wave, wy, 9.6, 0, Math.PI * 2);
+          s.fill();
+        }
+        s.fillRect(cx - 22, 24, 44, 92);
+
+        // Brillos especulares de cabello rizado estilo Dreamcast
+        s.strokeStyle = 'rgba(255, 228, 210, 0.32)';
+        s.lineWidth = 1.6;
+        for (let wy = 32; wy < 110; wy += 16) {
+          s.beginPath();
+          s.arc(cx - 20, wy, 5, Math.PI * 0.8, Math.PI * 1.4);
+          s.arc(cx + 20, wy, 5, Math.PI * 1.6, Math.PI * 2.2);
+          s.stroke();
+        }
+
+        // Piernas + medias altas verde menta + calentadores de 4 volados pastel
+        for (const [legX, st] of [[cx - 12, strideL], [cx + 4, strideR]]) {
+          const legG = s.createLinearGradient(legX, 114, legX + 9, 114);
+          legG.addColorStop(0, HI);
+          legG.addColorStop(0.55, SKIN);
+          legG.addColorStop(1, SHADE);
+          s.fillStyle = legG;
+          s.beginPath();
+          s.roundRect(legX, 114 + st, 9, 28, 4);
+          s.fill();
+
+          const sockG = s.createLinearGradient(legX, 138, legX + 10, 138);
+          sockG.addColorStop(0, '#D1FAE5');
+          sockG.addColorStop(0.6, '#A7F3D0');
+          sockG.addColorStop(1, '#34D399');
+          s.fillStyle = sockG;
+          s.fillRect(legX - 0.5, 138 + st, 10, 22);
+
+          const ruffles = [
+            ['#E9D5FF', '#A855F7'],
+            ['#DBEAFE', '#60A5FA'],
+            ['#FEF08A', '#EAB308'],
+            ['#FBCFE8', '#EC4899']
+          ];
+          for (let r = 0; r < 4; r++) {
+            const rg = s.createLinearGradient(legX - 3.5, 158 + r * 8, legX + 12.5, 166 + r * 8);
+            rg.addColorStop(0, ruffles[r][0]);
+            rg.addColorStop(1, ruffles[r][1]);
+            s.fillStyle = rg;
+            s.beginPath();
+            s.roundRect(legX - 3.5, 158 + r * 8 + st, 16, 8.6, 4);
+            s.fill();
+          }
+
+          s.fillStyle = '#DDD6FE';
+          s.beginPath();
+          s.roundRect(legX - 2, 190 + st, 13, 12, 4);
+          s.fill();
+        }
+
+        // Pollera tableada crema con iluminación volumétrica
+        const skirtG = s.createLinearGradient(cx - 26, 96, cx + 26, 122);
+        skirtG.addColorStop(0, '#FFFBEB');
+        skirtG.addColorStop(0.65, '#F5EAD6');
+        skirtG.addColorStop(1, '#D6BE96');
+        s.fillStyle = skirtG;
+        s.beginPath();
+        s.moveTo(cx - 18, 96);
+        s.lineTo(cx + 18, 96);
+        s.lineTo(cx + 27, 122);
+        s.quadraticCurveTo(cx, 126, cx - 27, 122);
+        s.closePath();
+        s.fill();
+
+        s.strokeStyle = '#B89F74';
+        s.lineWidth = 1.6;
+        for (let px = -14; px <= 14; px += 7) {
+          s.beginPath();
+          s.moveTo(cx + px * 0.7, 97);
+          s.lineTo(cx + px * 1.35, 122);
+          s.stroke();
+        }
+
+        // Corset blanco acordonado 64-bit
+        const corsetG = s.createLinearGradient(cx - 15, 72, cx + 15, 96);
+        corsetG.addColorStop(0, '#FFFFFF');
+        corsetG.addColorStop(0.7, '#F1F5F9');
+        corsetG.addColorStop(1, '#CBD5E1');
+        s.fillStyle = corsetG;
+        s.beginPath();
+        s.roundRect(cx - 15, 72, 30, 24, 5);
+        s.fill();
+
+        s.strokeStyle = '#1E1B26';
+        s.lineWidth = 1.8;
+        for (let ly = 75; ly <= 91; ly += 4) {
+          s.beginPath();
+          s.moveTo(cx - 3, ly);
+          s.lineTo(cx + 3, ly + 2);
+          s.moveTo(cx + 3, ly);
+          s.lineTo(cx - 3, ly + 2);
+          s.stroke();
+        }
+        s.beginPath();
+        s.moveTo(cx - 4, 96); s.lineTo(cx - 7, 108);
+        s.moveTo(cx + 4, 96); s.lineTo(cx + 7, 108);
+        s.stroke();
+
+        // Top halter cuadrillé lila/blanco + cuello blanco
+        s.fillStyle = '#E879F9';
+        s.beginPath();
+        s.roundRect(cx - 15, 56, 30, 16, 6);
+        s.fill();
+        s.fillStyle = '#FFFFFF';
+        for (let gx = -11; gx <= 7; gx += 6) {
+          s.fillRect(cx + gx, 59, 3, 3);
+          s.fillRect(cx + gx + 2, 65, 3, 3);
+        }
+        s.fillRect(cx - 6, 48, 12, 8);
+
+        // Brazos y mitones blancos
+        s.fillStyle = SKIN;
+        s.beginPath();
+        s.roundRect(cx - 24, 58, 8, 28, 4);
+        s.fill();
+        s.fillStyle = '#FFFFFF';
+        s.beginPath();
+        s.roundRect(cx - 24.5, 81, 9, 9, 3);
+        s.fill();
+
+        if (isConcert) {
+          s.fillStyle = SKIN;
+          s.beginPath();
+          s.roundRect(cx + 16, 44, 8, 26, 4);
+          s.fill();
+          s.fillStyle = '#FFFFFF';
+          s.beginPath();
+          s.roundRect(cx + 15.5, 42, 9, 9, 3);
+          s.fill();
+          paintDreamcastMic(s, cx + 20, 30);
+        } else {
+          s.fillStyle = SKIN;
+          s.beginPath();
+          s.roundRect(cx + 16, mode === 'hold' ? 48 : 58, 8, 28, 4);
+          s.fill();
+          s.fillStyle = '#FFFFFF';
+          s.beginPath();
+          s.roundRect(cx + 15.5, mode === 'hold' ? 45 : 81, 9, 9, 3);
+          s.fill();
+        }
+
+        paintDreamcastFace(s, cx, 33, SKIN, SHADE, HI, '#6B3E21', '#261006', '#E11D48', isConcert);
+        s.fillStyle = HAIR;
+        s.beginPath();
+        s.moveTo(cx, 12);
+        s.quadraticCurveTo(cx - 20, 14, cx - 20, 52);
+        s.lineTo(cx - 13, 52);
+        s.quadraticCurveTo(cx - 12, 24, cx, 19);
+        s.quadraticCurveTo(cx + 12, 24, cx + 13, 52);
+        s.lineTo(cx + 20, 52);
+        s.quadraticCurveTo(cx + 20, 14, cx, 12);
+        s.closePath();
+        s.fill();
+
+      } else if (memberIdx === 1) {
+        // 2. MEGAN (64-Bit Dreamcast / Naomi Cel-Shaded)
+        const SKIN = '#ECC6A8', SHADE = '#C49472', HI = '#FBE2CE';
+        const HAIR = '#3B251E';
+
+        s.fillStyle = HAIR;
+        s.beginPath();
+        s.roundRect(cx - 21, 26, 42, 74, 12);
+        s.fill();
+
+        for (let ty = 66; ty < 152; ty += 6.5) {
+          const tx = cx + 21 + Math.sin(ty * 0.2) * 2.2;
+          const tg = s.createRadialGradient(tx - 1, ty - 1, 1, tx, ty, 5);
+          tg.addColorStop(0, '#FCE7F3');
+          tg.addColorStop(0.6, '#F472B6');
+          tg.addColorStop(1, '#BE185D');
+          s.fillStyle = tg;
+          s.beginPath();
+          s.arc(tx, ty, 4.6, 0, Math.PI * 2);
+          s.fill();
+        }
+
+        for (const [legX, st] of [[cx - 13, strideL], [cx + 4, strideR]]) {
+          const legG = s.createLinearGradient(legX, 112, legX + 9, 112);
+          legG.addColorStop(0, HI);
+          legG.addColorStop(1, SHADE);
+          s.fillStyle = legG;
+          s.fillRect(legX, 112 + st, 9, 16);
+
+          const sockG = s.createLinearGradient(legX, 126, legX + 10, 126);
+          sockG.addColorStop(0, '#FFF1F2');
+          sockG.addColorStop(0.55, '#FBCFE8');
+          sockG.addColorStop(1, '#F472B6');
+          s.fillStyle = sockG;
+          s.beginPath();
+          s.roundRect(legX - 0.5, 126 + st, 10, 54, 4);
+          s.fill();
+
+          s.fillStyle = '#A7F3D0';
+          s.beginPath();
+          s.roundRect(legX - 3, 178 + st, 15, 15, 6);
+          s.fill();
+          s.fillStyle = '#A855F7';
+          s.beginPath();
+          s.roundRect(legX - 4, 190 + st, 17, 6, 3);
+          s.fill();
+        }
+
+        s.fillStyle = '#FFFDF9';
+        s.beginPath();
+        s.moveTo(cx - 17, 92);
+        s.lineTo(cx + 17, 92);
+        s.lineTo(cx + 21, 114);
+        s.lineTo(cx - 21, 114);
+        s.closePath();
+        s.fill();
+
+        s.fillStyle = '#1E1B26';
+        s.fillRect(cx - 17, 92, 34, 6);
+        s.fillStyle = '#E2E8F0';
+        for (let bx = -12; bx <= 12; bx += 6) {
+          s.beginPath();
+          s.arc(cx + bx, 95, 1.3, 0, Math.PI * 2);
+          s.fill();
+        }
+        s.fillStyle = '#FACC15';
+        s.fillRect(cx - 11, 102, 6, 6);
+        s.fillStyle = '#EC4899';
+        s.fillRect(cx + 5, 104, 7, 6);
+
+        const mintG = s.createLinearGradient(cx - 15, 58, cx + 15, 74);
+        mintG.addColorStop(0, '#D1FAE5');
+        mintG.addColorStop(0.5, '#6EE7B7');
+        mintG.addColorStop(1, '#10B981');
+        s.fillStyle = mintG;
+        s.beginPath();
+        s.roundRect(cx - 15, 58, 30, 16, 7);
+        s.fill();
+
+        const sleeveG = s.createLinearGradient(cx - 26, 52, cx - 15, 82);
+        sleeveG.addColorStop(0, '#FFFFFF');
+        sleeveG.addColorStop(1, '#E2E8F0');
+        s.fillStyle = sleeveG;
+        s.beginPath();
+        s.roundRect(cx - 26, mode === 'concert' ? 42 : 52, 11, 30, 6);
+        s.roundRect(cx + 15, 52, 11, 30, 6);
+        s.fill();
+        if (isConcert) paintDreamcastMic(s, cx - 21, 30);
+
+        paintDreamcastFace(s, cx, 34, SKIN, SHADE, HI, '#6B3E21', '#261006', '#EC4899', isConcert);
+        s.fillStyle = HAIR;
+        s.fillRect(cx - 18, 22, 4, 34);
+        s.fillRect(cx + 14, 22, 4, 34);
+
+        const capG = s.createLinearGradient(cx - 18, 8, cx + 18, 24);
+        capG.addColorStop(0, '#FCE7F3');
+        capG.addColorStop(0.6, '#F9A8D4');
+        capG.addColorStop(1, '#EC4899');
+        s.fillStyle = capG;
+        s.beginPath();
+        s.arc(cx, 22, 17, Math.PI, 0);
+        s.fill();
+
+        s.beginPath();
+        s.moveTo(cx - 15, 14); s.lineTo(cx - 12, 3); s.lineTo(cx - 4, 11);
+        s.moveTo(cx + 15, 14); s.lineTo(cx + 12, 3); s.lineTo(cx + 4, 11);
+        s.fill();
+
+        s.fillStyle = '#DB2777';
+        s.beginPath();
+        s.ellipse(cx, 22, 22, 4.6, 0, 0, Math.PI * 2);
+        s.fill();
+
+      } else if (memberIdx === 2) {
+        // 3. YOONCHAE (64-Bit Dreamcast / Naomi Cel-Shaded)
+        const SKIN = '#F3CFB3', SHADE = '#CC9F7E', HI = '#FFE6D4';
+        const BLONDE = '#F3D08A', BLONDE_HI = '#FEF9C3';
+
+        const hairG = s.createLinearGradient(cx - 22, 24, cx + 22, 84);
+        hairG.addColorStop(0, BLONDE_HI);
+        hairG.addColorStop(0.5, BLONDE);
+        hairG.addColorStop(1, '#CA8A04');
+        s.fillStyle = hairG;
+        s.beginPath();
+        s.roundRect(cx - 21, 26, 42, 56, 12);
+        s.fill();
+
+        for (const [legX, st] of [[cx - 13, strideL], [cx + 4, strideR]]) {
+          s.fillStyle = SKIN;
+          s.fillRect(legX, 112 + st, 9, 14);
+          s.fillStyle = '#DDD6FE';
+          s.fillRect(legX, 125 + st, 9, 14);
+
+          const bootG = s.createLinearGradient(legX, 138, legX + 11, 138);
+          bootG.addColorStop(0, '#FFFFFF');
+          bootG.addColorStop(0.72, '#F1F5F9');
+          bootG.addColorStop(1, '#94A3B8');
+          s.fillStyle = bootG;
+          s.beginPath();
+          s.roundRect(legX - 1, 138 + st, 11, 52, 4);
+          s.fill();
+
+          s.fillStyle = '#1E1B26';
+          s.beginPath();
+          s.roundRect(legX - 2, 189 + st, 13, 7, 3);
+          s.fill();
+        }
+
+        s.fillStyle = '#6B7280';
+        s.beginPath();
+        s.moveTo(cx - 17, 90);
+        s.lineTo(cx + 17, 90);
+        s.lineTo(cx + 21, 114);
+        s.lineTo(cx - 21, 114);
+        s.closePath();
+        s.fill();
+
+        s.fillStyle = '#F3F4F6';
+        for (const [sx, sy] of [[-10, 99], [8, 101], [-2, 107]]) {
+          s.beginPath();
+          s.arc(cx + sx, sy, 3.6, 0, Math.PI * 2);
+          s.fill();
+        }
+
+        const topG = s.createLinearGradient(cx - 16, 56, cx + 16, 90);
+        topG.addColorStop(0, '#FCE7F3');
+        topG.addColorStop(0.45, '#F472B6');
+        topG.addColorStop(1, '#DB2777');
+        s.fillStyle = topG;
+        s.beginPath();
+        s.roundRect(cx - 16, 56, 32, 34, 8);
+        s.fill();
+
+        s.fillStyle = '#FFFDF9';
+        s.beginPath();
+        s.ellipse(cx, 72, 11, 6, 0, 0, Math.PI * 2);
+        s.fill();
+
+        s.fillStyle = '#EC4899';
+        s.beginPath();
+        s.roundRect(cx - 25, 58, 9, 28, 4);
+        s.roundRect(cx + 16, isConcert ? 44 : 58, 9, 28, 4);
+        s.fill();
+        if (isConcert) paintDreamcastMic(s, cx + 20, 30);
+
+        paintDreamcastFace(s, cx, 34, SKIN, SHADE, HI, '#6B3E21', '#261006', '#EC4899', isConcert);
+        s.fillStyle = '#F9A8D4';
+        s.beginPath();
+        s.roundRect(cx - 17, 15, 34, 9, 4);
+        s.fill();
+
+        s.fillStyle = BLONDE_HI;
+        for (let sx = -14; sx <= 14; sx += 5.5) {
+          s.beginPath();
+          s.moveTo(cx + sx - 2.6, 16);
+          s.lineTo(cx + sx, 5.5);
+          s.lineTo(cx + sx + 2.6, 16);
+          s.closePath();
+          s.fill();
+        }
+
+      } else if (memberIdx === 3) {
+        // 4. LARA (64-Bit Dreamcast / Naomi Cel-Shaded)
+        const SKIN = '#C68B63', SHADE = '#96613E', HI = '#E5AE8A';
+        const HAIR = '#1D1412';
+
+        s.fillStyle = HAIR;
+        s.beginPath();
+        s.roundRect(cx - 24, 26, 48, 80, 14);
+        s.fill();
+
+        for (const [legX, st] of [[cx - 13, strideL], [cx + 4, strideR]]) {
+          s.fillStyle = SKIN;
+          s.fillRect(legX, 112 + st, 9, 24);
+
+          const bootG = s.createLinearGradient(legX, 134, legX + 11, 134);
+          bootG.addColorStop(0, '#FFFBEB');
+          bootG.addColorStop(0.68, '#E5D5C0');
+          bootG.addColorStop(1, '#B59B7B');
+          s.fillStyle = bootG;
+          s.beginPath();
+          s.roundRect(legX - 1, 134 + st, 11, 60, 4);
+          s.fill();
+
+          s.strokeStyle = '#FFFDF9';
+          s.lineWidth = 1.6;
+          for (let ly = 140; ly <= 182; ly += 8) {
+            s.beginPath();
+            s.moveTo(legX + 1, ly + st);
+            s.lineTo(legX + 8, ly + 4 + st);
+            s.moveTo(legX + 8, ly + st);
+            s.lineTo(legX + 1, ly + 4 + st);
+            s.stroke();
+          }
+        }
+
+        s.fillStyle = '#F472B6';
+        s.beginPath();
+        s.roundRect(cx - 17, 92, 34, 16, 5);
+        s.fill();
+
+        s.fillStyle = '#FCE7F3';
+        for (let fx = -16; fx <= 16; fx += 6.5) {
+          s.beginPath();
+          s.arc(cx + fx, 109, 4.9, 0, Math.PI * 2);
+          s.fill();
+        }
+
+        const topG = s.createLinearGradient(cx - 15, 58, cx + 15, 74);
+        topG.addColorStop(0, '#E0F2FE');
+        topG.addColorStop(0.5, '#7DD3FC');
+        topG.addColorStop(1, '#0284C7');
+        s.fillStyle = topG;
+        s.beginPath();
+        s.roundRect(cx - 15, 58, 30, 16, 7);
+        s.fill();
+
+        s.fillStyle = SKIN;
+        s.beginPath();
+        s.roundRect(cx - 24, isConcert ? 44 : 58, 8, 16, 4);
+        s.roundRect(cx + 16, 58, 8, 16, 4);
+        s.fill();
+
+        s.fillStyle = '#FFFFFF';
+        s.beginPath();
+        s.roundRect(cx - 24.5, isConcert ? 58 : 72, 9, 16, 4);
+        s.roundRect(cx + 15.5, 72, 9, 16, 4);
+        s.fill();
+        if (isConcert) paintDreamcastMic(s, cx - 20, 30);
+
+        paintDreamcastFace(s, cx, 34, SKIN, SHADE, HI, '#4A2511', '#1A0B06', '#BE185D', isConcert);
+        s.fillStyle = HAIR;
+        s.fillRect(cx - 18, 22, 4, 34);
+        s.fillRect(cx + 14, 22, 4, 34);
+
+        s.save();
+        s.translate(cx + 4, 15);
+        s.rotate(0.18);
+        const beretG = s.createLinearGradient(-16, -6, 16, 6);
+        beretG.addColorStop(0, '#FCE7F3');
+        beretG.addColorStop(0.5, '#F472B6');
+        beretG.addColorStop(1, '#BE185D');
+        s.fillStyle = beretG;
+        s.beginPath();
+        s.ellipse(0, 0, 18, 7.6, 0, 0, Math.PI * 2);
+        s.fill();
+        s.restore();
+
+      } else {
+        // 5. SOPHIA (64-Bit Dreamcast / Naomi Cel-Shaded)
+        const SKIN = '#E8BE9E', SHADE = '#BC8C6B', HI = '#FCE0CA';
+        const HAIR = '#181214';
+
+        s.fillStyle = HAIR;
+        s.beginPath();
+        s.roundRect(cx - 23, 26, 46, 76, 12);
+        s.fill();
+
+        // Brillo sedoso de cabello lacio estilo Dreamcast
+        s.strokeStyle = 'rgba(255, 255, 255, 0.25)';
+        s.lineWidth = 2;
+        s.beginPath();
+        s.moveTo(cx - 17, 36);
+        s.lineTo(cx - 17, 94);
+        s.moveTo(cx + 17, 36);
+        s.lineTo(cx + 17, 94);
+        s.stroke();
+
+        for (const [legX, st] of [[cx - 13, strideL], [cx + 4, strideR]]) {
+          s.fillStyle = SKIN;
+          s.fillRect(legX, 112 + st, 9, 16);
+
+          const legWarmG = s.createLinearGradient(legX - 4, 126, legX + 13, 126);
+          legWarmG.addColorStop(0, '#E5E7EB');
+          legWarmG.addColorStop(0.55, '#9CA3AF');
+          legWarmG.addColorStop(1, '#4B5563');
+          s.fillStyle = legWarmG;
+          for (let seg = 0; seg < 3; seg++) {
+            s.beginPath();
+            s.roundRect(legX - 4, 126 + seg * 22 + st, 17, 23, 8);
+            s.fill();
+          }
+
+          s.fillStyle = '#E5E7EB';
+          s.beginPath();
+          s.roundRect(legX - 2, 191 + st, 13, 6, 3);
+          s.fill();
+        }
+
+        s.fillStyle = '#F9A8D4';
+        s.beginPath();
+        s.roundRect(cx - 16, 90, 32, 22, 5);
+        s.fill();
+        s.fillStyle = '#9CA3AF';
+        s.fillRect(cx - 16, 90, 32, 7);
+        s.strokeStyle = '#F3F4F6';
+        s.lineWidth = 2.2;
+        s.beginPath();
+        s.arc(cx, 102, 4, 0, Math.PI * 2);
+        s.stroke();
+
+        const vestG = s.createLinearGradient(cx - 16, 56, cx + 16, 90);
+        vestG.addColorStop(0, '#E5E7EB');
+        vestG.addColorStop(0.5, '#9CA3AF');
+        vestG.addColorStop(1, '#4B5563');
+        s.fillStyle = vestG;
+        s.beginPath();
+        s.roundRect(cx - 16, 56, 32, 34, 7);
+        s.fill();
+
+        s.fillStyle = '#FFFFFF';
+        s.beginPath();
+        s.moveTo(cx - 8, 57);
+        s.lineTo(cx + 8, 57);
+        s.lineTo(cx + 5, 73);
+        s.lineTo(cx - 5, 73);
+        s.closePath();
+        s.fill();
+
+        s.fillStyle = '#EC4899';
+        s.beginPath();
+        s.arc(cx, 50, 3.3, 0, Math.PI * 2);
+        s.fill();
+
+        s.fillStyle = SKIN;
+        s.beginPath();
+        s.roundRect(cx - 24, isConcert ? 44 : 58, 8, 30, 4);
+        s.roundRect(cx + 16, 58, 8, 30, 4);
+        s.fill();
+        if (isConcert) paintDreamcastMic(s, cx - 20, 30);
+
+        paintDreamcastFace(s, cx, 34, SKIN, SHADE, HI, '#4A2511', '#1A0B06', '#DB2777', isConcert);
+        s.fillStyle = HAIR;
+        s.beginPath();
+        s.moveTo(cx, 12);
+        s.quadraticCurveTo(cx - 20, 14, cx - 20, 52);
+        s.lineTo(cx - 14, 52);
+        s.quadraticCurveTo(cx - 13, 24, cx, 19);
+        s.quadraticCurveTo(cx + 13, 24, cx + 14, 52);
+        s.lineTo(cx + 20, 52);
+        s.quadraticCurveTo(cx + 20, 14, cx, 12);
+        s.closePath();
+        s.fill();
+      }
+
+      s.restore(); // Fin escala 2x (256x448)
+      applyDreamcastCelOutline(s, SPRITE_W, SPRITE_H, '#160412');
+      spriteCache64Bit.set(key, off);
+      return off;
+    }
+
+    function renderMember64Bit(ctx, memberIdx, x, y, scale, bob = 0, mode = 'hold', walkPhase = 0) {
+      const step = mode === 'walk'
+        ? [0, 1, 0, 2][Math.floor(walkPhase) % 4]
+        : 0;
+      const sprite = getMember64BitSprite(memberIdx, mode, step);
+      const dw = (SPRITE_W * 0.5) * scale * 1.1;
+      const dh = (SPRITE_H * 0.5) * scale * 1.1;
+
+      ctx.save();
+      ctx.imageSmoothingEnabled = true;
+      ctx.imageSmoothingQuality = 'high';
+
+      // Sombra proyectada 64-bit con núcleo oscuro y penumbra suave
+      const shG = ctx.createRadialGradient(x, y + 77, 4, x, y + 77, 29 * scale);
+      shG.addColorStop(0, 'rgba(14, 3, 11, 0.52)');
+      shG.addColorStop(1, 'rgba(14, 3, 11, 0)');
+      ctx.fillStyle = shG;
+      ctx.beginPath();
+      ctx.ellipse(x, y + 77, 29 * scale, 7.5 * scale, 0, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.drawImage(
+        sprite,
+        x - dw * 0.5,
+        y + 79 - dh + bob,
+        dw,
+        dh
+      );
+      ctx.restore();
+    }
+
+    function drawMember1(ctx, x, y, scale, bob = 0, concertMode = false, walkPhase = 0) {
+      renderMember64Bit(ctx, 0, x, y, scale, bob, concertMode ? 'concert' : (walkPhase > 0 ? 'walk' : 'hold'), walkPhase);
+    }
+
+    function drawMember2(ctx, x, y, scale, bob = 0, concertMode = false, walkPhase = 0) {
+      renderMember64Bit(ctx, 1, x, y, scale, bob, concertMode ? 'concert' : (walkPhase > 0 ? 'walk' : 'hold'), walkPhase);
+    }
+
+    function drawMember3(ctx, x, y, scale, bob = 0, concertMode = false, walkPhase = 0) {
+      renderMember64Bit(ctx, 2, x, y, scale, bob, concertMode ? 'concert' : (walkPhase > 0 ? 'walk' : 'hold'), walkPhase);
+    }
+
+    function drawMember4(ctx, x, y, scale, bob = 0, concertMode = false, walkPhase = 0) {
+      renderMember64Bit(ctx, 3, x, y, scale, bob, concertMode ? 'concert' : (walkPhase > 0 ? 'walk' : 'hold'), walkPhase);
+    }
+
+    function drawMember5(ctx, x, y, scale, bob = 0, concertMode = false, walkPhase = 0) {
+      renderMember64Bit(ctx, 4, x, y, scale, bob, concertMode ? 'concert' : (walkPhase > 0 ? 'walk' : 'hold'), walkPhase);
+    }
+
+    function drawGlamNameplate(ctx, x, y, name, scale = 1.0) {
+      ctx.save();
+      ctx.translate(x, y);
+      ctx.scale(scale, scale);
+
+      const plateW = 76;
+      const plateH = 22;
+
+      ctx.fillStyle = 'rgba(12, 3, 9, 0.45)';
+      ctx.beginPath();
+      ctx.roundRect(-plateW * 0.5, 3, plateW, plateH, 8);
+      ctx.fill();
+
+      const grad = ctx.createLinearGradient(0, -plateH * 0.5, 0, plateH * 0.5);
+      grad.addColorStop(0, '#581C3C');
+      grad.addColorStop(1, '#260A1B');
+
+      ctx.fillStyle = grad;
+      ctx.strokeStyle = PALETTE.gold;
+      ctx.lineWidth = 2.2;
+      ctx.beginPath();
+      ctx.roundRect(-plateW * 0.5, -plateH * 0.5, plateW, plateH, 8);
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.fillStyle = PALETTE.goldBright;
+      ctx.beginPath();
+      ctx.arc(-plateW * 0.5 + 6, 0, 1.8, 0, Math.PI * 2);
+      ctx.arc(plateW * 0.5 - 6, 0, 1.8, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.fillStyle = PALETTE.goldBright;
+      ctx.font = '800 10.5px Cinzel, serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(name.toUpperCase(), 0, 0.5);
+
+      ctx.restore();
+    }
+
+    function drawSquadPreview() {
+      const pCanvas = document.getElementById('squad-preview-canvas');
+      const pCtx = pCanvas.getContext('2d');
+      pCtx.clearRect(0, 0, 780, 330);
+
+      pCtx.fillStyle = 'rgba(255, 240, 179, 0.14)';
+      pCtx.beginPath();
+      pCtx.ellipse(390, 292, 345, 24, 0, 0, Math.PI * 2);
+      pCtx.fill();
+
+      const names = ['Daniela', 'Megan', 'Yoonchae', 'Lara', 'Sophia'];
+      const xs = [130, 260, 390, 520, 650];
+      const fns = [drawMember1, drawMember2, drawMember3, drawMember4, drawMember5];
+
+      for (let i = 0; i < 5; i++) {
+        fns[i](pCtx, xs[i], 188, 1.12, 0);
+        drawGlamNameplate(pCtx, xs[i], 292, names[i], 1.18);
+      }
+    }
+
+    // --- DIBUJO DE LOS 4 TIPOS DE ARTÍCULOS APILABLES POR NIVEL ---
+    const LEVEL_CONFIGS = [
+      {
+        level: 1,
+        title: 'Nivel 1: Bolsas VIP',
+        btnText: '🛍️ SOLTAR BOLSA VIP',
+        itemType: 'bag',
+        baseW: 192,
+        minW: 84,
+        height: 38,
+        speedBase: 185,
+        speedStep: 11,
+        toleranceRatio: 0.56,
+        perfectWindow: 15
+      },
+      {
+        level: 2,
+        title: 'Nivel 2: Cajas de Zapatos',
+        btnText: '👠 SOLTAR CAJA DE ZAPATOS',
+        itemType: 'shoebox',
+        baseW: 156,
+        minW: 70,
+        height: 31,
+        speedBase: 195,
+        speedStep: 12,
+        toleranceRatio: 0.57,
+        perfectWindow: 14
+      },
+      {
+        level: 3,
+        title: 'Nivel 3: Cofres de Collar',
+        btnText: '💎 SOLTAR COFRE DE COLLAR',
+        itemType: 'necklace',
+        baseW: 118,
+        minW: 54,
+        height: 30,
+        speedBase: 205,
+        speedStep: 12,
+        toleranceRatio: 0.60,
+        perfectWindow: 13
+      },
+      {
+        level: 4,
+        title: 'Nivel 4: Gafas de Diseño',
+        btnText: '🕶️ SOLTAR GAFAS DE DISEÑO',
+        itemType: 'sunglasses',
+        baseW: 94,
+        minW: 48,
+        height: 22,
+        speedBase: 215,
+        speedStep: 13,
+        toleranceRatio: 0.62,
+        perfectWindow: 13
+      }
+    ];
+
+    const LEVEL_TARGET_SCORE = 2500;
+
+    const BAG_STYLES = [
+      { body: '#EC4899', bodyDark: '#BE185D', trim: '#FFFDF9', handle: '#F5C342', brand: 'KATSEYE' },
+      { body: '#FFFDF9', bodyDark: '#F3E8EE', trim: '#DB2777', handle: '#1C0A16', brand: 'VIP GLAM' },
+      { body: '#8B5CF6', bodyDark: '#6D28D9', trim: '#F5C342', handle: '#FFFDF9', brand: 'COUTURE' },
+      { body: '#27272A', bodyDark: '#09090B', trim: '#F5C342', handle: '#F472B6', brand: 'RUNWAY' },
+      { body: '#F472B6', bodyDark: '#DB2777', trim: '#FCE7F3', handle: '#FFFDF9', brand: 'STUDIO' }
+    ];
+
+    const SHOEBOX_STYLES = [
+      { box: '#F9A8D4', boxDark: '#F472B6', lid: '#DB2777', ribbon: '#F5C342', label: 'HEELS' },
+      { box: '#FFFDF9', boxDark: '#E5E7EB', lid: '#1E1B26', ribbon: '#EC4899', label: 'BOOTS' },
+      { box: '#DDD6FE', boxDark: '#C4B5FD', lid: '#6D28D9', ribbon: '#F5C342', label: 'GLAM' },
+      { box: '#FDE68A', boxDark: '#FCD34D', lid: '#B45309', ribbon: '#FFFDF9', label: 'LUXE' }
+    ];
+
+    const NECKLACE_STYLES = [
+      { outer: '#581C3C', plush: '#9D174D', satin: '#FFF1F2', gem: '#38BDF8', gold: '#F5C342' },
+      { outer: '#1E1B4B', plush: '#3730A3', satin: '#EEF2FF', gem: '#F472B6', gold: '#FACC15' },
+      { outer: '#064E3B', plush: '#047857', satin: '#ECFDF5', gem: '#FDE047', gold: '#F8FAFC' },
+      { outer: '#3B0764', plush: '#6B21A8', satin: '#FAF5FF', gem: '#22D3EE', gold: '#F5C342' }
+    ];
+
+    const SUNGLASSES_STYLES = [
+      { frame: '#18181B', frameShine: '#52525B', lensTop: '#311042', lensBot: '#EC4899', gold: '#F5C342' },
+      { frame: '#BE185D', frameShine: '#F472B6', lensTop: '#1E1B4B', lensBot: '#38BDF8', gold: '#FDE047' },
+      { frame: '#FFFDF9', frameShine: '#E2E8F0', lensTop: '#0F172A', lensBot: '#6366F1', gold: '#F5C342' },
+      { frame: '#92400E', frameShine: '#D97706', lensTop: '#291509', lensBot: '#F59E0B', gold: '#FFFBEB' },
+      { frame: '#581C87', frameShine: '#A855F7', lensTop: '#090D16', lensBot: '#E879F9', gold: '#FACC15' }
+    ];
+
+    function drawStackableItem(ctx, item, glow = false) {
+      ctx.save();
+      ctx.translate(item.x, item.y);
+
+      const hw = item.w * 0.5;
+      const h = item.h;
+
+      if (glow) {
+        ctx.shadowColor = 'rgba(245, 195, 66, 0.55)';
+        ctx.shadowBlur = 14;
+      }
+
+      if (item.itemType === 'shoebox') {
+        const st = item.style;
+        const boxGrad = ctx.createLinearGradient(-hw, -h, hw, 0);
+        boxGrad.addColorStop(0, st.box);
+        boxGrad.addColorStop(1, st.boxDark);
+        ctx.fillStyle = boxGrad;
+        ctx.strokeStyle = PALETTE.ink;
+        ctx.lineWidth = 2.5;
+        ctx.beginPath();
+        ctx.roundRect(-hw + 3, -h + 8, item.w - 6, h - 8, 4);
+        ctx.fill();
+        ctx.stroke();
+
+        ctx.shadowBlur = 0;
+        ctx.fillStyle = 'rgba(28, 10, 22, 0.22)';
+        ctx.fillRect(-hw + 4, -h + 9, item.w - 8, 3);
+
+        ctx.fillStyle = st.lid;
+        ctx.beginPath();
+        ctx.roundRect(-hw, -h, item.w, 9.5, 4);
+        ctx.fill();
+        ctx.stroke();
+
+        ctx.fillStyle = st.ribbon;
+        ctx.fillRect(-4.5, -h, 9, h);
+        ctx.strokeRect(-4.5, -h, 9, h);
+
+        ctx.beginPath();
+        ctx.ellipse(-6, -h - 2, 5.5, 2.8, -0.35, 0, Math.PI * 2);
+        ctx.ellipse(6, -h - 2, 5.5, 2.8, 0.35, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+
+        ctx.fillStyle = PALETTE.cream;
+        ctx.font = '800 8px Cinzel, serif';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        if (item.w >= 72) {
+          ctx.fillText(st.label, -hw * 0.48, -h * 0.38);
+        }
+
+      } else if (item.itemType === 'necklace') {
+        // Nivel 3: Cofrecito de felpa abierto de lujo con collar de diamantes adentro
+        const st = item.style;
+        const baseH = h * 0.48;
+        const lidH = h * 0.56;
+
+        ctx.fillStyle = st.outer;
+        ctx.strokeStyle = PALETTE.ink;
+        ctx.lineWidth = 2.4;
+        ctx.beginPath();
+        ctx.moveTo(-hw + 3, -baseH);
+        ctx.lineTo(-hw + 7, -baseH - lidH);
+        ctx.quadraticCurveTo(0, -baseH - lidH - 4, hw - 7, -baseH - lidH);
+        ctx.lineTo(hw - 3, -baseH);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+
+        ctx.shadowBlur = 0;
+        ctx.fillStyle = st.satin;
+        ctx.beginPath();
+        ctx.moveTo(-hw + 6, -baseH - 1);
+        ctx.lineTo(-hw + 9.5, -baseH - lidH + 3);
+        ctx.quadraticCurveTo(0, -baseH - lidH, hw - 9.5, -baseH - lidH + 3);
+        ctx.lineTo(hw - 6, -baseH - 1);
+        ctx.closePath();
+        ctx.fill();
+
+        ctx.fillStyle = st.plush;
+        ctx.beginPath();
+        ctx.ellipse(0, -baseH - 1, hw - 7, 5.5, 0, 0, Math.PI * 2);
+        ctx.fill();
+
+        const chainRx = Math.min(hw * 0.58, 22);
+        ctx.strokeStyle = st.gold;
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.arc(0, -baseH - 7, chainRx, 0.12 * Math.PI, 0.88 * Math.PI);
+        ctx.stroke();
+
+        const gems = [
+          { dx: -chainRx * 0.55, dy: -baseH - 2.2, r: 3.0 },
+          { dx: 0,               dy: -baseH - 0.5, r: 4.4 },
+          { dx: chainRx * 0.55,  dy: -baseH - 2.2, r: 3.0 }
+        ];
+        for (const g of gems) {
+          ctx.fillStyle = st.gem;
+          ctx.strokeStyle = '#FFFFFF';
+          ctx.lineWidth = 1.2;
+          ctx.beginPath();
+          ctx.moveTo(g.dx, g.dy - g.r);
+          ctx.lineTo(g.dx + g.r, g.dy);
+          ctx.lineTo(g.dx, g.dy + g.r);
+          ctx.lineTo(g.dx - g.r, g.dy);
+          ctx.closePath();
+          ctx.fill();
+          ctx.stroke();
+        }
+
+        const plushGrad = ctx.createLinearGradient(-hw, -baseH, hw, 0);
+        plushGrad.addColorStop(0, st.plush);
+        plushGrad.addColorStop(1, st.outer);
+        ctx.fillStyle = plushGrad;
+        ctx.strokeStyle = PALETTE.ink;
+        ctx.lineWidth = 2.4;
+        ctx.beginPath();
+        ctx.roundRect(-hw, -baseH, item.w, baseH, [3, 3, 6, 6]);
+        ctx.fill();
+        ctx.stroke();
+
+        ctx.strokeStyle = st.gold;
+        ctx.lineWidth = 1.6;
+        ctx.beginPath();
+        ctx.moveTo(-hw + 2, -baseH + 2);
+        ctx.lineTo(hw - 2, -baseH + 2);
+        ctx.stroke();
+
+        ctx.fillStyle = st.gold;
+        ctx.strokeStyle = PALETTE.ink;
+        ctx.lineWidth = 1.4;
+        ctx.beginPath();
+        ctx.roundRect(-4.5, -baseH - 1.5, 9, 5, 2);
+        ctx.fill();
+        ctx.stroke();
+
+      } else if (item.itemType === 'sunglasses') {
+        // Nivel 4: Gafas de Diseño reales, continuas (sin separación)
+        const st = item.style;
+        const rimH = h * 0.88;
+        const topY = -rimH;
+
+        ctx.shadowBlur = 0;
+        ctx.strokeStyle = st.gold;
+        ctx.lineWidth = 2.4;
+        ctx.beginPath();
+        ctx.moveTo(-hw + 3, topY + 4);
+        ctx.lineTo(-hw + 9, topY - 2);
+        ctx.moveTo(hw - 3, topY + 4);
+        ctx.lineTo(hw - 9, topY - 2);
+        ctx.stroke();
+
+        const frameGrad = ctx.createLinearGradient(-hw, topY, hw, 0);
+        frameGrad.addColorStop(0, st.frame);
+        frameGrad.addColorStop(0.5, st.frameShine);
+        frameGrad.addColorStop(1, st.frame);
+
+        ctx.fillStyle = frameGrad;
+        ctx.strokeStyle = PALETTE.ink;
+        ctx.lineWidth = 2.2;
+        ctx.beginPath();
+        ctx.moveTo(-hw, topY + 2);
+        ctx.quadraticCurveTo(-hw * 0.5, topY - 2, 0, topY + 1);
+        ctx.quadraticCurveTo(hw * 0.5, topY - 2, hw, topY + 2);
+        ctx.lineTo(hw - 2, -3);
+        ctx.quadraticCurveTo(hw * 0.5, 1, 5, -3);
+        ctx.quadraticCurveTo(0, -8, -5, -3);
+        ctx.quadraticCurveTo(-hw * 0.5, 1, -hw + 2, -3);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+
+        const lensGrad = ctx.createLinearGradient(0, topY + 3, 0, -2);
+        lensGrad.addColorStop(0, st.lensTop);
+        lensGrad.addColorStop(1, st.lensBot);
+        ctx.fillStyle = lensGrad;
+
+        const lensInset = Math.max(4, hw * 0.14);
+        const bridgeHalf = Math.max(4.5, hw * 0.13);
+
+        ctx.beginPath();
+        ctx.roundRect(-hw + lensInset, topY + 3.2, hw - lensInset - bridgeHalf, rimH - 6.2, [4, 3, 7, 7]);
+        ctx.fill();
+
+        ctx.beginPath();
+        ctx.roundRect(bridgeHalf, topY + 3.2, hw - lensInset - bridgeHalf, rimH - 6.2, [3, 4, 7, 7]);
+        ctx.fill();
+
+        ctx.strokeStyle = 'rgba(255, 255, 255, 0.72)';
+        ctx.lineWidth = 1.6;
+        ctx.beginPath();
+        ctx.moveTo(-hw + lensInset + 3, -4.5);
+        ctx.lineTo(-hw + lensInset + 9, topY + 4.8);
+        ctx.moveTo(bridgeHalf + 3, -4.5);
+        ctx.lineTo(bridgeHalf + 9, topY + 4.8);
+        ctx.stroke();
+
+        ctx.fillStyle = st.gold;
+        ctx.beginPath();
+        ctx.arc(-hw + 2.5, topY + 4, 1.4, 0, Math.PI * 2);
+        ctx.arc(hw - 2.5, topY + 4, 1.4, 0, Math.PI * 2);
+        ctx.fill();
+
+      } else {
+        // Nivel 1: Bolsa VIP de Shopping con degradado 3D y papel de seda
+        const st = item.style;
+
+        ctx.strokeStyle = st.handle;
+        ctx.lineWidth = 3.2;
+        ctx.beginPath();
+        ctx.arc(0, -h, hw * 0.34, Math.PI, 0);
+        ctx.stroke();
+
+        ctx.fillStyle = '#FCE7F3';
+        ctx.strokeStyle = PALETTE.ink;
+        ctx.lineWidth = 1.9;
+        ctx.beginPath();
+        ctx.moveTo(-hw * 0.74, -h);
+        ctx.lineTo(-hw * 0.48, -h - 10);
+        ctx.lineTo(-hw * 0.14, -h - 3);
+        ctx.lineTo(hw * 0.22, -h - 11);
+        ctx.lineTo(hw * 0.68, -h);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+
+        const bagGrad = ctx.createLinearGradient(-hw, -h, hw, 0);
+        bagGrad.addColorStop(0, st.body);
+        bagGrad.addColorStop(0.75, st.body);
+        bagGrad.addColorStop(1, st.bodyDark);
+
+        ctx.fillStyle = bagGrad;
+        ctx.strokeStyle = PALETTE.ink;
+        ctx.lineWidth = 2.7;
+        ctx.beginPath();
+        ctx.moveTo(-hw * 0.88, -h);
+        ctx.lineTo(hw * 0.88, -h);
+        ctx.lineTo(hw, 0);
+        ctx.lineTo(-hw, 0);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+
+        ctx.shadowBlur = 0;
+        ctx.fillStyle = 'rgba(20, 6, 16, 0.14)';
+        ctx.beginPath();
+        ctx.moveTo(hw * 0.72, -h);
+        ctx.lineTo(hw * 0.88, -h);
+        ctx.lineTo(hw, 0);
+        ctx.lineTo(hw * 0.80, 0);
+        ctx.closePath();
+        ctx.fill();
+
+        ctx.fillStyle = st.trim;
+        ctx.fillRect(-hw * 0.92, -h * 0.56, hw * 1.84, h * 0.25);
+
+        ctx.fillStyle = PALETTE.gold;
+        ctx.beginPath();
+        ctx.arc(-hw * 0.34, -h + 4, 2.2, 0, Math.PI * 2);
+        ctx.arc(hw * 0.34, -h + 4, 2.2, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.fillStyle = st.body === '#FFFDF9' ? '#DB2777' : '#1C0A16';
+        ctx.font = '800 9px Cinzel, serif';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        if (item.w >= 68) {
+          ctx.fillText(st.brand, 0, -h * 0.43);
+        }
+      }
+
+      ctx.restore();
+    }
+
+    // --- MOTOR PRINCIPAL DEL JUEGO DE EQUILIBRIO ---
+    const canvas = document.getElementById('gameCanvas');
+    const ctx = canvas.getContext('2d');
+    const stageEl = document.getElementById('glam-stage');
+
+    const hudScore = document.getElementById('hud-score');
+    const hudLevelScore = document.getElementById('hud-level-score');
+    const hudLevelLabel = document.getElementById('hud-level-label');
+    const hudBest = document.getElementById('hud-best');
+    const balanceFill = document.getElementById('balance-fill');
+    const startScreen = document.getElementById('start-screen');
+    const endScreen = document.getElementById('end-screen');
+    const watchIntroBtn = document.getElementById('watch-intro-btn');
+    const startBtn = document.getElementById('start-btn');
+    const restartBtn = document.getElementById('restart-btn');
+    const dropBtn = document.getElementById('drop-btn');
+    const audioBtn = document.getElementById('audio-btn');
+    const pauseBtn = document.getElementById('pause-btn');
+    const exitBtn = document.getElementById('exit-btn');
+    const introPauseBtn = document.getElementById('intro-pause-btn');
+    const introExitBtn = document.getElementById('intro-exit-btn');
+    const pauseModal = document.getElementById('pause-modal');
+    const resumeBtn = document.getElementById('resume-btn');
+    const pauseExitBtn = document.getElementById('pause-exit-btn');
+    const introMovieHud = document.getElementById('intro-movie-hud');
+    const introProgressFill = document.getElementById('intro-progress-fill');
+    const introActLabel = document.getElementById('intro-act-label');
+    const skipIntroBtn = document.getElementById('skip-intro-btn');
+    const postIntroStory = document.getElementById('post-intro-story');
+    const hudEl = document.getElementById('hud');
+    const balanceMeterWrap = document.getElementById('balance-meter-wrap');
+    const dropBarEl = document.getElementById('drop-bar');
+
+    const BEST_KEY = 'katseyes_shopping_balance_best_v2';
+    let bestScore = parseInt(localStorage.getItem(BEST_KEY) || '0', 10) || 0;
+
+    function syncBestUI() {
+      hudBest.textContent = bestScore;
+      document.getElementById('start-best').textContent = bestScore;
+      document.getElementById('end-best').textContent = bestScore;
+    }
+    syncBestUI();
+    drawSquadPreview();
+
+    let W = 960;
+    let H = 600;
+    let floorY = 510;
+
+    function getTrayY() {
+      return floorY - 122;
+    }
+
+    function resize() {
+      const rect = stageEl.getBoundingClientRect();
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      W = rect.width;
+      H = rect.height;
+      canvas.width = Math.round(W * dpr);
+      canvas.height = Math.round(H * dpr);
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      floorY = H - Math.max(76, H * 0.13);
+    }
+    let gameState = 'START'; // 'START', 'INTRO_MOVIE', 'PLAYING', 'PAUSED', 'WON', 'GAMEOVER'
+    let previousGameState = 'PLAYING';
+    const INTRO_DURATION = 26.0;
+    let introTime = 0;
+    let currentLevelIdx = 0; // 0: Bolsas, 1: Cajas Zapatos, 2: Cofres Collar, 3: Gafas
+    let score = 0;
+    let levelScore = 0;
+    let totalItemsStacked = 0;
+    let perfectCount = 0;
+    let comboStreak = 0;
+    let cameraY = 0;
+    let targetCameraY = 0;
+    let swayAngle = 0;
+    let swayVel = 0;
+    let imbalance = 0;
+    let cheerTimer = 0;
+    let wonTimer = 0;
+    let worldTime = 0;
+    let lastTime = 0;
+
+    let stackedItems = [];
+    let swingingItem = null;
+    let fallingItems = [];
+    let particles = [];
+    let popups = [];
+
+    function spawnParticles(x, y, color, count = 16) {
+      for (let i = 0; i < count; i++) {
+        const a = Math.random() * Math.PI * 2;
+        const sp = 55 + Math.random() * 175;
+        particles.push({
+          x,
+          y,
+          vx: Math.cos(a) * sp,
+          vy: Math.sin(a) * sp - 45,
+          size: 3 + Math.random() * 4,
+          color,
+          life: 0.55 + Math.random() * 0.35
+        });
+      }
+    }
+
+    function spawnPopup(x, y, text, color) {
+      popups.push({ x, y, text, color, life: 1.05 });
+    }
+
+    function pickStyleForType(itemType, index) {
+      if (itemType === 'shoebox') return SHOEBOX_STYLES[index % SHOEBOX_STYLES.length];
+      if (itemType === 'necklace') return NECKLACE_STYLES[index % NECKLACE_STYLES.length];
+      if (itemType === 'sunglasses') return SUNGLASSES_STYLES[index % SUNGLASSES_STYLES.length];
+      return BAG_STYLES[index % BAG_STYLES.length];
+    }
+
+    function createNextSwingingItem() {
+      const cfg = LEVEL_CONFIGS[currentLevelIdx];
+      const idxInLevel = stackedItems.length;
+      const taper = Math.min(idxInLevel * 0.045, 0.45);
+      const w = Math.max(cfg.minW, Math.round(cfg.baseW * (1 - taper)));
+      const h = cfg.height;
+
+      const topY = idxInLevel === 0
+        ? getTrayY()
+        : stackedItems[idxInLevel - 1].y - stackedItems[idxInLevel - 1].h;
+
+      swingingItem = {
+        itemType: cfg.itemType,
+        x: W * 0.5,
+        y: topY - 76,
+        w,
+        h,
+        dir: idxInLevel % 2 === 0 ? 1 : -1,
+        speed: cfg.speedBase + Math.min(idxInLevel, 10) * cfg.speedStep,
+        style: pickStyleForType(cfg.itemType, idxInLevel),
+        dropping: false,
+        vy: 0
+      };
+    }
+
+    function updateLevelHUD() {
+      const cfg = LEVEL_CONFIGS[currentLevelIdx];
+      hudScore.textContent = Math.floor(score);
+      hudLevelLabel.textContent = cfg.title;
+      hudLevelScore.textContent = `${Math.floor(levelScore)} / ${LEVEL_TARGET_SCORE}`;
+      dropBtn.textContent = cfg.btnText;
+    }
+
+    function startLevel(lvlIdx, resetTotal = false) {
+      currentLevelIdx = lvlIdx;
+      if (resetTotal) {
+        score = 0;
+        totalItemsStacked = 0;
+        perfectCount = 0;
+      }
+      levelScore = 0;
+      comboStreak = 0;
+      imbalance = 0;
+      swayAngle = 0;
+      swayVel = 0;
+      cameraY = 0;
+      targetCameraY = 0;
+      cheerTimer = 0.8;
+
+      stackedItems = [];
+      fallingItems = [];
+      particles = [];
+      popups = [];
+
+      balanceFill.style.height = '0%';
+      updateLevelHUD();
+      createNextSwingingItem();
+
+      gameState = 'PLAYING';
+      pauseBtn.textContent = '⏸ PAUSA';
+      introPauseBtn.textContent = '⏸ PAUSA';
+      pauseModal.classList.add('hidden');
+      startScreen.classList.add('hidden');
+      endScreen.classList.add('hidden');
+      audio.startMusic();
+    }
+
+    function togglePause() {
+      if (gameState === 'PLAYING' || gameState === 'INTRO_MOVIE') {
+        previousGameState = gameState;
+        gameState = 'PAUSED';
+        pauseBtn.textContent = '▶ REANUDAR';
+        introPauseBtn.textContent = '▶ REANUDAR';
+        pauseModal.classList.remove('hidden');
+      } else if (gameState === 'PAUSED') {
+        gameState = previousGameState;
+        pauseBtn.textContent = '⏸ PAUSA';
+        introPauseBtn.textContent = '⏸ PAUSA';
+        pauseModal.classList.add('hidden');
+        lastTime = 0;
+      }
+    }
+
+    function exitToHome() {
+      gameState = 'START';
+      audio.stopMusic();
+      pauseBtn.textContent = '⏸ PAUSA';
+      introPauseBtn.textContent = '⏸ PAUSA';
+      pauseModal.classList.add('hidden');
+      introMovieHud.classList.add('hidden');
+      endScreen.classList.add('hidden');
+      hudEl.style.display = 'flex';
+      balanceMeterWrap.style.display = 'flex';
+      dropBarEl.style.display = 'block';
+      startScreen.classList.remove('hidden');
+    }
+
+    function startIntroMovie() {
+      audio.init();
+      introTime = 0;
+      gameState = 'INTRO_MOVIE';
+      pauseBtn.textContent = '⏸ PAUSA';
+      introPauseBtn.textContent = '⏸ PAUSA';
+      pauseModal.classList.add('hidden');
+      startScreen.classList.add('hidden');
+      endScreen.classList.add('hidden');
+      hudEl.style.display = 'none';
+      balanceMeterWrap.style.display = 'none';
+      dropBarEl.style.display = 'none';
+      introMovieHud.classList.remove('hidden');
+      audio.startMusic();
+    }
+
+    function finishIntroMovie() {
+      introMovieHud.classList.add('hidden');
+      hudEl.style.display = 'flex';
+      balanceMeterWrap.style.display = 'flex';
+      dropBarEl.style.display = 'block';
+      startLevel(0, true);
+      spawnPopup(W * 0.5, getTrayY() - 105, '✨ ¡Ahora a acomodar las compras!! ✨', PALETTE.goldBright);
+    }
+
+    function startGame() {
+      audio.init();
+      introMovieHud.classList.add('hidden');
+      hudEl.style.display = 'flex';
+      balanceMeterWrap.style.display = 'flex';
+      dropBarEl.style.display = 'block';
+      startLevel(0, true);
+    }
+
+    function dropCurrentItem() {
+      if (gameState !== 'PLAYING' || !swingingItem || swingingItem.dropping) return;
+      swingingItem.dropping = true;
+      swingingItem.vy = 470;
+    }
+
+    watchIntroBtn.addEventListener('click', startIntroMovie);
+    skipIntroBtn.addEventListener('click', finishIntroMovie);
+    pauseBtn.addEventListener('click', togglePause);
+    introPauseBtn.addEventListener('click', togglePause);
+    resumeBtn.addEventListener('click', togglePause);
+    exitBtn.addEventListener('click', exitToHome);
+    introExitBtn.addEventListener('click', exitToHome);
+    pauseExitBtn.addEventListener('click', exitToHome);
+
+    function finishGame(won) {
+      gameState = won ? 'WON' : 'GAMEOVER';
+      if (won) {
+        wonTimer = 0;
+      } else {
+        audio.stopMusic();
+      }
+
+      let isRecord = false;
+      if (score > bestScore) {
+        bestScore = Math.floor(score);
+        localStorage.setItem(BEST_KEY, String(bestScore));
+        isRecord = true;
+      }
+      syncBestUI();
+
+      document.getElementById('end-badge').textContent = won
+        ? '★ CONCIERTO FINAL • LAS 5 KATSEYES ★'
+        : `KATSEYE • ${LEVEL_CONFIGS[currentLevelIdx].title.toUpperCase()}`;
+      document.getElementById('end-title').textContent = won
+        ? '¡Ganaste, las Katseyes lograron guardar todas sus compras en el vestidor!!'
+        : '¡Se inclinó demasiado la torre!';
+      document.getElementById('end-subtitle').textContent = won
+        ? '¡Daniela, Megan, Yoonchae, Lara y Sophia celebran cantando y bailando con micrófono bajo los reflectores!'
+        : '¡Daniela, Megan, Yoonchae, Lara y Sophia ya están listas para volver a equilibrar!';
+      document.getElementById('end-score').textContent = Math.floor(score);
+      document.getElementById('end-bags').textContent = `${totalItemsStacked} artículos (Nivel ${currentLevelIdx + 1}/4)`;
+      document.getElementById('end-perfects').textContent = perfectCount;
+      document.getElementById('end-record-tag').style.display = isRecord ? 'inline-block' : 'none';
+
+      setTimeout(() => {
+        endScreen.classList.remove('hidden');
+      }, won ? 7200 : 650);
+    }
+
+    window.addEventListener('keydown', (e) => {
+      if (e.code === 'Escape' || e.code === 'KeyP') {
+        if (gameState === 'PLAYING' || gameState === 'INTRO_MOVIE' || gameState === 'PAUSED') {
+          togglePause();
+        }
+        return;
+      }
+      if (e.code === 'Space' || e.code === 'ArrowDown' || e.code === 'Enter') {
+        if (!e.repeat) {
+          if (gameState === 'PLAYING') dropCurrentItem();
+          else if (gameState === 'START' || gameState === 'GAMEOVER') startGame();
+        }
+      }
+    });
+
+    canvas.addEventListener('pointerdown', () => {
+      if (gameState === 'PLAYING') dropCurrentItem();
+    });
+
+    dropBtn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      dropCurrentItem();
+    });
+
+    audioBtn.addEventListener('click', () => {
+      audio.muted = !audio.muted;
+      audioBtn.textContent = audio.muted ? '🔇 MUDO' : '🔊 POP GLAM';
+    });
+
+    startBtn.addEventListener('click', startGame);
+    restartBtn.addEventListener('click', startGame);
+
+    function update(dt) {
+      if (gameState === 'PAUSED') return;
+
+      worldTime += dt;
+
+      if (gameState === 'INTRO_MOVIE') {
+        introTime += dt;
+        introProgressFill.style.width = `${Math.min(100, (introTime / INTRO_DURATION) * 100)}%`;
+        if (introTime >= INTRO_DURATION) {
+          finishIntroMovie();
+        }
+        return;
+      }
+
+      if (cheerTimer > 0) cheerTimer -= dt;
+
+      const spring = -14 * (swayAngle - imbalance * 0.34);
+      swayVel += spring * dt;
+      swayVel *= 0.92;
+      swayAngle += swayVel * dt;
+
+      cameraY += (targetCameraY - cameraY) * Math.min(1, dt * 4.5);
+
+      for (let i = particles.length - 1; i >= 0; i--) {
+        const p = particles[i];
+        p.x += p.vx * dt;
+        p.y += p.vy * dt;
+        p.vy += 260 * dt;
+        p.life -= dt;
+        if (p.life <= 0) particles.splice(i, 1);
+      }
+
+      for (let i = popups.length - 1; i >= 0; i--) {
+        const pop = popups[i];
+        pop.y -= 42 * dt;
+        pop.life -= dt;
+        if (pop.life <= 0) popups.splice(i, 1);
+      }
+
+      for (let i = fallingItems.length - 1; i >= 0; i--) {
+        const f = fallingItems[i];
+        f.x += f.vx * dt;
+        f.y += f.vy * dt;
+        f.vy += 650 * dt;
+        f.rot += f.vRot * dt;
+        if (f.y > floorY + 120) fallingItems.splice(i, 1);
+      }
+
+      if (gameState === 'WON') {
+        wonTimer += dt;
+        if (Math.random() < 0.42) {
+          const colors = [PALETTE.gold, PALETTE.pinkBright, '#38BDF8', '#A855F7'];
+          const c = colors[Math.floor(Math.random() * colors.length)];
+          spawnParticles(W * 0.12 + Math.random() * W * 0.76, floorY - 220 - Math.random() * 110, c, 3);
+        }
+        return;
+      }
+
+      if (gameState !== 'PLAYING' || !swingingItem) return;
+
+      const cfg = LEVEL_CONFIGS[currentLevelIdx];
+      const item = swingingItem;
+      const centerX = W * 0.5;
+      const swingRange = Math.min(W * 0.31, 225);
+
+      if (!item.dropping) {
+        item.x += item.dir * item.speed * dt;
+        if (item.x > centerX + swingRange) {
+          item.x = centerX + swingRange;
+          item.dir = -1;
+        } else if (item.x < centerX - swingRange) {
+          item.x = centerX - swingRange;
+          item.dir = 1;
+        }
+      } else {
+        item.vy += 980 * dt;
+        item.y += item.vy * dt;
+
+        const targetY = stackedItems.length === 0
+          ? getTrayY()
+          : stackedItems[stackedItems.length - 1].y - stackedItems[stackedItems.length - 1].h;
+
+        if (item.y >= targetY) {
+          item.y = targetY;
+          const prevX = stackedItems.length === 0 ? centerX : stackedItems[stackedItems.length - 1].x;
+          const prevW = stackedItems.length === 0 ? Math.max(item.w * 1.25, 145) : stackedItems[stackedItems.length - 1].w;
+          const offset = item.x - prevX;
+          const absOffset = Math.abs(offset);
+
+          if (absOffset > prevW * cfg.toleranceRatio) {
+            fallingItems.push({
+              ...item,
+              vx: offset > 0 ? 145 : -145,
+              vy: -120,
+              rot: 0,
+              vRot: offset > 0 ? 3.5 : -3.5
+            });
+            swingingItem = null;
+            audio.playTopple();
+            spawnPopup(item.x, item.y - 30, '¡SE CAYÓ LA COMPRA!', '#F43F5E');
+            finishGame(false);
+            return;
+          }
+
+          const isPerfect = absOffset <= cfg.perfectWindow;
+          let gainedPts = 0;
+
+          if (isPerfect) {
+            item.x = prevX;
+            comboStreak += 1;
+            perfectCount += 1;
+            imbalance *= 0.65;
+            gainedPts = 320 + comboStreak * 80;
+            audio.playPlacePerfect(comboStreak);
+            spawnParticles(item.x, item.y - item.h * 0.5, PALETTE.gold, 22);
+            spawnPopup(item.x, item.y - item.h - 16, `✨ ¡ENCAJE GLAM! +${gainedPts}`, PALETTE.gold);
+          } else {
+            comboStreak = 0;
+            imbalance += (offset / prevW) * 0.48;
+            swayVel += (offset / prevW) * 2.0;
+            gainedPts = 180;
+            audio.playPlaceNormal();
+            spawnParticles(item.x, item.y - item.h * 0.5, PALETTE.pinkSoft, 12);
+            spawnPopup(item.x, item.y - item.h - 14, `+${gainedPts} PTS`, PALETTE.cream);
+          }
+
+          score += gainedPts;
+          levelScore += gainedPts;
+          totalItemsStacked += 1;
+          stackedItems.push(item);
+          cheerTimer = 1.0;
+
+          updateLevelHUD();
+          const tiltPct = Math.min(100, Math.round((Math.abs(imbalance) / 0.78) * 100));
+          balanceFill.style.height = `${tiltPct}%`;
+
+          if (Math.abs(imbalance) > 0.78) {
+            swingingItem = null;
+            audio.playTopple();
+            spawnPopup(centerX, item.y - 40, '¡DEMASIADO PESO A UN LADO!', '#F43F5E');
+            finishGame(false);
+            return;
+          }
+
+          if (levelScore >= LEVEL_TARGET_SCORE) {
+            swingingItem = null;
+            if (currentLevelIdx + 1 < LEVEL_CONFIGS.length) {
+              const nextCfg = LEVEL_CONFIGS[currentLevelIdx + 1];
+              audio.playWinQueen();
+              spawnParticles(centerX, item.y - 40, PALETTE.gold, 34);
+              spawnPopup(centerX, item.y - 60, `🌟 ¡2500 PTS! PASAN A ${nextCfg.title.toUpperCase()} 🌟`, PALETTE.goldBright);
+              setTimeout(() => {
+                if (gameState === 'PLAYING') {
+                  startLevel(currentLevelIdx + 1, false);
+                }
+              }, 1150);
+            } else {
+              score += 1000;
+              updateLevelHUD();
+              audio.playWinQueen();
+              spawnParticles(centerX, item.y - 40, PALETTE.gold, 50);
+              spawnPopup(centerX, item.y - 64, '👑 ¡4 NIVELES COMPLETADOS! +1000 👑', PALETTE.goldBright);
+              finishGame(true);
+            }
+            return;
+          }
+
+          const currentTopY = item.y - item.h;
+          if (currentTopY < H * 0.44) {
+            targetCameraY = (H * 0.44) - currentTopY;
+          }
+
+          createNextSwingingItem();
+        }
+      }
+    }
+
+    // --- RENDERIZADO DEL VESTIDOR GLAMOROSO ---
+    function drawGlamDressingRoom(ctx) {
+      const bg = ctx.createLinearGradient(0, 0, 0, floorY);
+      bg.addColorStop(0, '#1E0818');
+      bg.addColorStop(0.50, '#441437');
+      bg.addColorStop(1, '#6B2158');
+      ctx.fillStyle = bg;
+      ctx.fillRect(0, 0, W, floorY);
+
+      ctx.fillStyle = 'rgba(255, 255, 255, 0.03)';
+      for (let sx = 0; sx < W; sx += 36) {
+        ctx.fillRect(sx, 0, 16, floorY);
+      }
+
+      const ambientGlow = ctx.createRadialGradient(
+        W * 0.5, floorY * 0.55, 30,
+        W * 0.5, floorY * 0.55, Math.max(W * 0.55, 340)
+      );
+      ambientGlow.addColorStop(0, 'rgba(252, 231, 243, 0.24)');
+      ambientGlow.addColorStop(0.55, 'rgba(236, 72, 153, 0.08)');
+      ambientGlow.addColorStop(1, 'rgba(20, 6, 16, 0)');
+      ctx.fillStyle = ambientGlow;
+      ctx.fillRect(0, 0, W, floorY);
+
+      // Lámpara araña de cristal dorada
+      const chandX = W * 0.5;
+      ctx.save();
+      ctx.strokeStyle = PALETTE.gold;
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.moveTo(chandX, 0);
+      ctx.lineTo(chandX, 24);
+      ctx.moveTo(chandX - 64, 28);
+      ctx.quadraticCurveTo(chandX, 44, chandX + 64, 28);
+      ctx.moveTo(chandX - 38, 36);
+      ctx.quadraticCurveTo(chandX, 50, chandX + 38, 36);
+      ctx.stroke();
+
+      const crystalX = [-60, -32, 0, 32, 60];
+      for (const cx of crystalX) {
+        ctx.fillStyle = '#FFFBEB';
+        ctx.shadowColor = '#FDE047';
+        ctx.shadowBlur = 12;
+        ctx.beginPath();
+        ctx.arc(chandX + cx, 24, 4.2, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.shadowBlur = 0;
+        ctx.fillStyle = 'rgba(224, 242, 254, 0.85)';
+        ctx.beginPath();
+        ctx.moveTo(chandX + cx, 35);
+        ctx.lineTo(chandX + cx + 3, 42);
+        ctx.lineTo(chandX + cx, 47);
+        ctx.lineTo(chandX + cx - 3, 42);
+        ctx.closePath();
+        ctx.fill();
+      }
+      ctx.restore();
+
+      // Espejo Hollywood iluminado en el centro del vestidor
+      const mirrorW = Math.min(340, W * 0.48);
+      const mirrorH = Math.min(255, floorY * 0.54);
+      const mirrorX = W * 0.5 - mirrorW * 0.5;
+      const mirrorY = floorY - mirrorH - 18;
+
+      ctx.fillStyle = 'rgba(253, 242, 248, 0.22)';
+      ctx.strokeStyle = PALETTE.gold;
+      ctx.lineWidth = 6;
+      ctx.beginPath();
+      ctx.roundRect(mirrorX, mirrorY, mirrorW, mirrorH, 16);
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.strokeStyle = 'rgba(255, 255, 255, 0.24)';
+      ctx.lineWidth = 4;
+      ctx.beginPath();
+      ctx.moveTo(mirrorX + 24, mirrorY + mirrorH - 22);
+      ctx.lineTo(mirrorX + 82, mirrorY + 24);
+      ctx.moveTo(mirrorX + 46, mirrorY + mirrorH - 22);
+      ctx.lineTo(mirrorX + 104, mirrorY + 24);
+      ctx.stroke();
+
+      for (let bx = mirrorX + 14; bx <= mirrorX + mirrorW - 14; bx += 28) {
+        ctx.fillStyle = PALETTE.goldBright;
+        ctx.beginPath();
+        ctx.arc(bx, mirrorY, 4.5, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      // Perchero de vestidos VIP a la izquierda + Repisa superior con carteras de diseñador
+      const rackL = Math.max(14, W * 0.03);
+      const rackW = Math.min(132, W * 0.17);
+      if (rackL + rackW < mirrorX - 8) {
+        const shelfY = floorY - 225;
+        ctx.fillStyle = '#581C3C';
+        ctx.strokeStyle = PALETTE.gold;
+        ctx.lineWidth = 2.5;
+        ctx.fillRect(rackL, shelfY, rackW, 8);
+        ctx.strokeRect(rackL, shelfY, rackW, 8);
+
+        const purseColors = ['#EC4899', '#FFFDF9', '#F5C342'];
+        for (let p = 0; p < 3; p++) {
+          const px = rackL + 16 + p * (rackW * 0.29);
+          ctx.strokeStyle = PALETTE.gold;
+          ctx.lineWidth = 2;
+          ctx.beginPath();
+          ctx.arc(px + 9, shelfY - 16, 6, Math.PI, 0);
+          ctx.stroke();
+
+          ctx.fillStyle = purseColors[p];
+          ctx.strokeStyle = PALETTE.ink;
+          ctx.lineWidth = 2;
+          ctx.beginPath();
+          ctx.roundRect(px, shelfY - 16, 18, 16, 3);
+          ctx.fill();
+          ctx.stroke();
+        }
+
+        ctx.strokeStyle = PALETTE.gold;
+        ctx.lineWidth = 3.5;
+        ctx.beginPath();
+        ctx.moveTo(rackL + 10, floorY);
+        ctx.lineTo(rackL + 10, floorY - 185);
+        ctx.lineTo(rackL + rackW - 10, floorY - 185);
+        ctx.lineTo(rackL + rackW - 10, floorY);
+        ctx.stroke();
+
+        const dressColors = ['#F472B6', '#C084FC', '#38BDF8', '#FACC15'];
+        for (let d = 0; d < 4; d++) {
+          const dx = rackL + 22 + d * (rackW * 0.21);
+          ctx.fillStyle = dressColors[d];
+          ctx.strokeStyle = PALETTE.ink;
+          ctx.lineWidth = 2;
+          ctx.beginPath();
+          ctx.moveTo(dx, floorY - 178);
+          ctx.lineTo(dx + 12, floorY - 178);
+          ctx.lineTo(dx + 18, floorY - 102);
+          ctx.lineTo(dx - 6, floorY - 102);
+          ctx.closePath();
+          ctx.fill();
+          ctx.stroke();
+        }
+
+        const vanityW = Math.min(92, rackW * 0.78);
+        ctx.fillStyle = '#3B122E';
+        ctx.strokeStyle = PALETTE.gold;
+        ctx.lineWidth = 2.5;
+        ctx.fillRect(rackL + 6, floorY - 62, vanityW, 62);
+        ctx.strokeRect(rackL + 6, floorY - 62, vanityW, 62);
+        ctx.fillStyle = '#EC4899';
+        ctx.fillRect(rackL + 18, floorY - 76, 10, 14);
+        ctx.fillStyle = '#F5C342';
+        ctx.beginPath();
+        ctx.arc(rackL + 42, floorY - 70, 7, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      // Estantería derecha del vestidor con doble exhibidor de zapatos y puff de terciopelo
+      const rackR = W - rackW - Math.max(14, W * 0.03);
+      if (rackR > mirrorX + mirrorW + 8) {
+        const shelfTop = floorY - 225;
+        const shelfMid = floorY - 165;
+        ctx.fillStyle = '#581C3C';
+        ctx.strokeStyle = PALETTE.gold;
+        ctx.lineWidth = 2.5;
+        ctx.fillRect(rackR, shelfTop, rackW, 8);
+        ctx.strokeRect(rackR, shelfTop, rackW, 8);
+        ctx.fillRect(rackR, shelfMid, rackW, 8);
+        ctx.strokeRect(rackR, shelfMid, rackW, 8);
+
+        const heelColors = ['#EC4899', '#F5C342', '#A855F7', '#38BDF8'];
+        for (let h = 0; h < 2; h++) {
+          const hx = rackR + 22 + h * (rackW * 0.44);
+          ctx.fillStyle = heelColors[h];
+          ctx.strokeStyle = PALETTE.ink;
+          ctx.lineWidth = 2;
+          ctx.beginPath();
+          ctx.moveTo(hx, shelfTop - 16);
+          ctx.lineTo(hx + 4, shelfTop);
+          ctx.lineTo(hx + 22, shelfTop);
+          ctx.quadraticCurveTo(hx + 18, shelfTop - 9, hx + 6, shelfTop - 12);
+          ctx.closePath();
+          ctx.fill();
+          ctx.stroke();
+
+          ctx.fillStyle = heelColors[h + 2];
+          ctx.beginPath();
+          ctx.moveTo(hx, shelfMid - 16);
+          ctx.lineTo(hx + 4, shelfMid);
+          ctx.lineTo(hx + 22, shelfMid);
+          ctx.quadraticCurveTo(hx + 18, shelfMid - 9, hx + 6, shelfMid - 12);
+          ctx.closePath();
+          ctx.fill();
+          ctx.stroke();
+        }
+
+        const boxColors = ['#EC4899', '#F5C342', '#A855F7'];
+        for (let b = 0; b < 3; b++) {
+          const bw = rackW - 22 - b * 12;
+          const bx = rackR + (rackW - bw) * 0.5;
+          const by = floorY - 36 - b * 34;
+          ctx.fillStyle = boxColors[b];
+          ctx.strokeStyle = PALETTE.ink;
+          ctx.lineWidth = 2.5;
+          ctx.fillRect(bx, by, bw, 34);
+          ctx.strokeRect(bx, by, bw, 34);
+        }
+
+        const puffX = rackR - 34;
+        if (puffX > mirrorX + mirrorW + 12) {
+          ctx.fillStyle = '#DB2777';
+          ctx.strokeStyle = PALETTE.gold;
+          ctx.lineWidth = 2.5;
+          ctx.beginPath();
+          ctx.roundRect(puffX - 22, floorY - 34, 44, 34, 14);
+          ctx.fill();
+          ctx.stroke();
+        }
+      }
+    }
+
+    function drawRunwayFloor(ctx) {
+      // Suelo 2.5D estilo Sega Dreamcast / MAME Naomi con perspectiva y reflejo especular
+      const floorG = ctx.createLinearGradient(0, floorY, 0, H);
+      floorG.addColorStop(0, '#5E2448');
+      floorG.addColorStop(0.35, PALETTE.floorWood);
+      floorG.addColorStop(1, '#260B1D');
+      ctx.fillStyle = floorG;
+      ctx.fillRect(0, floorY, W, H - floorY);
+
+      const rugTopW = Math.min(450, W * 0.68);
+      const rugBotW = Math.min(540, W * 0.80);
+      const rugG = ctx.createLinearGradient(0, floorY, 0, H);
+      rugG.addColorStop(0, '#DB2777');
+      rugG.addColorStop(0.5, '#BE185D');
+      rugG.addColorStop(1, '#831843');
+
+      ctx.fillStyle = rugG;
+      ctx.beginPath();
+      ctx.moveTo(W * 0.5 - rugTopW * 0.5, floorY);
+      ctx.lineTo(W * 0.5 + rugTopW * 0.5, floorY);
+      ctx.lineTo(W * 0.5 + rugBotW * 0.5, H);
+      ctx.lineTo(W * 0.5 - rugBotW * 0.5, H);
+      ctx.closePath();
+      ctx.fill();
+
+      ctx.strokeStyle = PALETTE.gold;
+      ctx.lineWidth = 3.5;
+      ctx.stroke();
+
+      // Brillo especular en el suelo de pasarela
+      const specG = ctx.createRadialGradient(W * 0.5, floorY + 12, 15, W * 0.5, floorY + 18, rugTopW * 0.55);
+      specG.addColorStop(0, 'rgba(255, 243, 176, 0.28)');
+      specG.addColorStop(1, 'rgba(255, 243, 176, 0)');
+      ctx.fillStyle = specG;
+      ctx.fillRect(0, floorY, W, H - floorY);
+    }
+
+    // --- ESCENA FINAL: CONCIERTO EN VIVO CON ESCENARIO, LUCES Y ENTRADA SECUENCIAL ---
+    function drawConcertArenaBackdrop(ctx) {
+      const t = worldTime;
+
+      // 1. Cielo / Arena nocturna de concierto en vivo
+      const arenaBg = ctx.createLinearGradient(0, 0, 0, floorY);
+      arenaBg.addColorStop(0, '#070312');
+      arenaBg.addColorStop(0.55, '#190A2E');
+      arenaBg.addColorStop(1, '#36124A');
+      ctx.fillStyle = arenaBg;
+      ctx.fillRect(0, 0, W, floorY);
+
+      // 2. Pantalla LED gigante en el fondo del escenario con ecualizador de audio animado
+      const ledW = Math.min(620, W * 0.82);
+      const ledH = Math.min(230, floorY * 0.50);
+      const ledX = (W - ledW) * 0.5;
+      const ledY = Math.max(76, floorY * 0.14);
+
+      const ledGrad = ctx.createLinearGradient(ledX, ledY, ledX + ledW, ledY + ledH);
+      ledGrad.addColorStop(0, 'rgba(236, 72, 153, 0.28)');
+      ledGrad.addColorStop(0.5, 'rgba(139, 92, 246, 0.32)');
+      ledGrad.addColorStop(1, 'rgba(56, 189, 248, 0.28)');
+      ctx.fillStyle = ledGrad;
+      ctx.strokeStyle = PALETTE.gold;
+      ctx.lineWidth = 4;
+      ctx.beginPath();
+      ctx.roundRect(ledX, ledY, ledW, ledH, 16);
+      ctx.fill();
+      ctx.stroke();
+
+      // Barras ecualizadoras de concierto en la pantalla LED
+      const barCount = 26;
+      const barSpan = (ledW - 36) / barCount;
+      for (let b = 0; b < barCount; b++) {
+        const amp = 0.25 + 0.75 * Math.abs(Math.sin(t * 6.5 + b * 0.55));
+        const bh = (ledH - 44) * amp;
+        const bx = ledX + 18 + b * barSpan;
+        const by = ledY + ledH - 14 - bh;
+        ctx.fillStyle = b % 2 === 0 ? 'rgba(244, 114, 182, 0.42)' : 'rgba(250, 204, 21, 0.36)';
+        ctx.fillRect(bx, by, barSpan * 0.68, bh);
+      }
+
+      // Estructura superior (Truss) con focos de concierto
+      ctx.fillStyle = '#0F172A';
+      ctx.fillRect(ledX - 18, ledY - 14, ledW + 36, 12);
+      for (let lx = ledX; lx <= ledX + ledW; lx += ledW / 6) {
+        ctx.fillStyle = '#FFFBEB';
+        ctx.shadowColor = '#FACC15';
+        ctx.shadowBlur = 14;
+        ctx.beginPath();
+        ctx.arc(lx, ledY - 6, 5, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.shadowBlur = 0;
+      }
+
+      // 3. Haces volumétricos de reflectores cruzando el escenario
+      const beamColors = [
+        'rgba(236, 72, 153, 0.26)',
+        'rgba(245, 195, 66, 0.26)',
+        'rgba(56, 189, 248, 0.26)',
+        'rgba(168, 85, 247, 0.26)'
+      ];
+      for (let i = 0; i < 4; i++) {
+        const srcX = W * (0.16 + i * 0.22);
+        const sweep = Math.sin(t * 2.4 + i * 1.35) * 165;
+        ctx.save();
+        ctx.fillStyle = beamColors[i];
+        ctx.beginPath();
+        ctx.moveTo(srcX - 12, 0);
+        ctx.lineTo(srcX + 12, 0);
+        ctx.lineTo(srcX + sweep + 135, floorY);
+        ctx.lineTo(srcX + sweep - 135, floorY);
+        ctx.closePath();
+        ctx.fill();
+        ctx.restore();
+      }
+    }
+
+    function drawConcertStageFloor(ctx) {
+      // Tarima de concierto iluminada con reflejos 3D
+      const stageGrad = ctx.createLinearGradient(0, floorY, 0, H);
+      stageGrad.addColorStop(0, '#2E1042');
+      stageGrad.addColorStop(0.25, '#190826');
+      stageGrad.addColorStop(1, '#09030F');
+      ctx.fillStyle = stageGrad;
+      ctx.fillRect(0, floorY, W, H - floorY);
+
+      // Borde frontal luminoso del escenario con luces neón
+      ctx.fillStyle = '#EC4899';
+      ctx.fillRect(0, floorY, W, 10);
+      ctx.fillStyle = PALETTE.goldBright;
+      ctx.fillRect(0, floorY - 2, W, 3);
+
+      for (let fx = 28; fx < W; fx += 56) {
+        ctx.fillStyle = '#FFFBEB';
+        ctx.beginPath();
+        ctx.arc(fx, floorY + 5, 3, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    }
+
+    function drawConcertVictoryScene(ctx) {
+      const centerX = W * 0.5;
+      const t = worldTime;
+
+      // Cartel principal del triunfo en concierto
+      const bannerW = Math.min(720, W * 0.90);
+      const bannerX = centerX - bannerW * 0.5;
+      const bannerY = Math.max(76, floorY * 0.13);
+      ctx.save();
+      ctx.fillStyle = 'rgba(18, 6, 32, 0.92)';
+      ctx.strokeStyle = PALETTE.gold;
+      ctx.lineWidth = 3.5;
+      ctx.beginPath();
+      ctx.roundRect(bannerX, bannerY, bannerW, 52, 16);
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.fillStyle = PALETTE.goldBright;
+      ctx.font = `800 ${Math.max(12.5, Math.round(bannerW * 0.025))}px Cinzel, serif`;
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText('🎉 ¡Ganaste, las Katseyes lograron guardar todas sus compras en el vestidor!! 🎉', centerX, bannerY + 26);
+      ctx.restore();
+
+      // Las 5 integrantes aparecen DE A UNA mientras cantan en primer plano (escala más cercana 1.42)
+      const spacing = Math.min(126, W * 0.175);
+      const closeScale = Math.min(1.44, Math.max(1.18, W / 650));
+      const members = [
+        { fn: drawMember1, name: 'Daniela' },
+        { fn: drawMember2, name: 'Megan' },
+        { fn: drawMember3, name: 'Yoonchae' },
+        { fn: drawMember4, name: 'Lara' },
+        { fn: drawMember5, name: 'Sophia' }
+      ];
+
+      const notes = ['♪', '♫', '♬', '♩'];
+      for (let i = 0; i < members.length; i++) {
+        const enterDelay = i * 0.85; // Aparecen secuencialmente cada 0.85 segundos
+        if (wonTimer < enterDelay) continue;
+
+        const appearProgress = Math.min(1, (wonTimer - enterDelay) / 0.45);
+        const easeOut = 1 - Math.pow(1 - appearProgress, 3);
+
+        const mx = centerX + (i - 2) * spacing;
+        const danceBob = Math.abs(Math.sin(t * 7.2 + i * 0.9)) * -11;
+        const sway = Math.sin(t * 3.6 + i) * 0.05;
+
+        // Reflector individual desde arriba sobre cada integrante al entrar
+        ctx.save();
+        const spotGrad = ctx.createLinearGradient(mx, 0, mx, floorY);
+        spotGrad.addColorStop(0, 'rgba(255, 251, 235, 0.04)');
+        spotGrad.addColorStop(1, 'rgba(255, 240, 179, 0.24)');
+        ctx.fillStyle = spotGrad;
+        ctx.beginPath();
+        ctx.moveTo(mx - 14, 0);
+        ctx.lineTo(mx + 14, 0);
+        ctx.lineTo(mx + 62, floorY);
+        ctx.lineTo(mx - 62, floorY);
+        ctx.closePath();
+        ctx.fill();
+        ctx.restore();
+
+        // Personaje en primer plano con animación de entrada y canto con micrófono
+        ctx.save();
+        ctx.globalAlpha = easeOut;
+        const slideOffsetY = (1 - easeOut) * 38;
+        ctx.translate(mx, floorY - 76 * closeScale + danceBob + slideOffsetY);
+        ctx.rotate(sway);
+        members[i].fn(ctx, 0, 0, closeScale, 0, true);
+        ctx.restore();
+
+        drawGlamNameplate(ctx, mx, floorY + 14, members[i].name, 1.05);
+
+        // Notas musicales flotando mientras cantan
+        const notePhase = (t * 0.9 + i * 0.37) % 1;
+        const ny = floorY - 76 * closeScale - 52 - notePhase * 68;
+        const nx = mx + Math.sin(t * 4 + i) * 16;
+        ctx.save();
+        ctx.globalAlpha = (1 - notePhase) * easeOut;
+        ctx.fillStyle = i % 2 === 0 ? PALETTE.goldBright : '#F472B6';
+        ctx.font = '800 22px Fredoka, sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText(notes[i % notes.length], nx, ny);
+        ctx.restore();
+      }
+    }
+
+    // --- PELÍCULA ANIMADA DE INTRODUCCIÓN (SHOPPING SPREE) ---
+    function drawCarriedShoppingBag(ctx, x, y, color, trim, label) {
+      ctx.save();
+      ctx.translate(x, y);
+      ctx.strokeStyle = PALETTE.gold;
+      ctx.lineWidth = 2.4;
+      ctx.beginPath();
+      ctx.arc(0, 0, 6, Math.PI, 0);
+      ctx.stroke();
+
+      ctx.fillStyle = color;
+      ctx.strokeStyle = PALETTE.ink;
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(-12, 0);
+      ctx.lineTo(12, 0);
+      ctx.lineTo(14, 24);
+      ctx.lineTo(-14, 24);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.fillStyle = trim;
+      ctx.fillRect(-12.5, 9, 25, 5);
+      if (label) {
+        ctx.fillStyle = PALETTE.ink;
+        ctx.font = '800 5.5px Cinzel, serif';
+        ctx.textAlign = 'center';
+        ctx.fillText(label, 0, 13.5);
+      }
+      ctx.restore();
+    }
+
+    function drawIntroMovieScene(ctx, t) {
+      const mFloorY = H - 104;
+      const members = [drawMember1, drawMember2, drawMember3, drawMember4, drawMember5];
+      const bagSpecs = [
+        { dx: -21, dy: 8, c: '#F472B6', trim: '#FFFDF9', lbl: 'VIP' },
+        { dx: -20, dy: 6, c: '#38BDF8', trim: '#F5C342', lbl: 'GLAM' },
+        { dx: 19,  dy: 8, c: '#FACC15', trim: '#EC4899', lbl: 'FAWALB' },
+        { dx: 19,  dy: 8, c: '#C084FC', trim: '#FFFDF9', lbl: 'LUCOVE' },
+        { dx: 19,  dy: 8, c: '#EC4899', trim: '#F5C342', lbl: 'STAR' }
+      ];
+
+      let subtitle = '';
+
+      if (t < 8.5) {
+        // ACTO I: Llegada y caminata por la galería central del shopping
+        introActLabel.textContent = 'ACTO I • GALERÍA CENTRAL DEL GRAND GLAM MALL';
+        subtitle = 'Una tarde soleada en el Grand Glam Mall: Daniela, Megan, Yoonchae, Lara y Sophia salen de compras.';
+        const scroll = t * 95;
+
+        const sky = ctx.createLinearGradient(0, 0, 0, mFloorY);
+        sky.addColorStop(0, '#38BDF8');
+        sky.addColorStop(0.5, '#FBCFE8');
+        sky.addColorStop(1, '#FCE7F3');
+        ctx.fillStyle = sky;
+        ctx.fillRect(0, 0, W, mFloorY);
+
+        const stores = ['LUCOVE', 'FAWALB', 'GLAM STUDIO', 'RUNWAY VIP'];
+        for (let sx = -(scroll * 0.7) % 300 - 300; sx < W + 300; sx += 300) {
+          const idx = Math.abs(Math.floor((sx + scroll * 0.7) / 300)) % stores.length;
+          ctx.fillStyle = 'rgba(255, 253, 249, 0.9)';
+          ctx.strokeStyle = '#EC4899';
+          ctx.lineWidth = 3;
+          ctx.beginPath();
+          ctx.roundRect(sx + 16, mFloorY - 210, 268, 210, [14, 14, 0, 0]);
+          ctx.fill();
+          ctx.stroke();
+
+          ctx.fillStyle = '#230B1C';
+          ctx.fillRect(sx + 48, mFloorY - 196, 204, 30);
+          ctx.strokeStyle = PALETTE.gold;
+          ctx.strokeRect(sx + 48, mFloorY - 196, 204, 30);
+          ctx.fillStyle = PALETTE.goldBright;
+          ctx.font = '800 14px Cinzel, serif';
+          ctx.textAlign = 'center';
+          ctx.fillText(stores[idx], sx + 150, mFloorY - 176);
+        }
+
+        ctx.fillStyle = '#F9A8D4';
+        ctx.fillRect(0, mFloorY, W, H - mFloorY);
+
+        const groupX = Math.min(W * 0.52, W * 0.25 + t * 48);
+        const spacing = Math.min(72, W * 0.11);
+        for (let i = 0; i < 5; i++) {
+          const mx = groupX + (i - 2) * spacing;
+          const walkBob = Math.abs(Math.sin(t * 8.5 + i * 0.7)) * -4.5;
+          members[i](ctx, mx, mFloorY - 76, 1.02, walkBob, false, t * 8.5 + i);
+          if (t > 4.2) {
+            drawCarriedShoppingBag(ctx, mx + bagSpecs[i].dx, mFloorY - 76 + walkBob + bagSpecs[i].dy, bagSpecs[i].c, bagSpecs[i].trim, bagSpecs[i].lbl);
+          }
+        }
+      } else if (t < 17.5) {
+        // ACTO II: Vitrinas de LUCOVE & FAWALB llenándose de compras
+        const st = t - 8.5;
+        introActLabel.textContent = 'ACTO II • VITRINAS DE LUJO LUCOVE & FAWALB';
+        subtitle = '«¡Tacones, cofres de diamantes y gafas de diseño! ¡Nos llevamos todo al vestidor!»';
+
+        const bg = ctx.createLinearGradient(0, 0, 0, mFloorY);
+        bg.addColorStop(0, '#2B0D22');
+        bg.addColorStop(1, '#581C45');
+        ctx.fillStyle = bg;
+        ctx.fillRect(0, 0, W, mFloorY);
+
+        const winW = Math.min(680, W * 0.84);
+        const winH = Math.min(245, mFloorY * 0.58);
+        const winX = (W - winW) * 0.5;
+        const winY = mFloorY - winH - 14;
+
+        ctx.fillStyle = 'rgba(255, 245, 250, 0.94)';
+        ctx.strokeStyle = PALETTE.gold;
+        ctx.lineWidth = 6;
+        ctx.beginPath();
+        ctx.roundRect(winX, winY, winW, winH, 16);
+        ctx.fill();
+        ctx.stroke();
+
+        ctx.fillStyle = '#21091A';
+        ctx.fillRect(winX + 40, winY - 18, winW - 80, 34);
+        ctx.strokeRect(winX + 40, winY - 18, winW - 80, 34);
+        ctx.fillStyle = PALETTE.goldBright;
+        ctx.font = '800 15px Cinzel, serif';
+        ctx.textAlign = 'center';
+        ctx.fillText('LUCOVE  •  FAWALB  •  COUTURE', W * 0.5, winY + 4);
+
+        const showcase = [
+          { x: winX + winW * 0.20, icon: '🛍️', tag: 'BOLSAS VIP' },
+          { x: winX + winW * 0.40, icon: '👠', tag: 'ZAPATOS' },
+          { x: winX + winW * 0.60, icon: '💎', tag: 'COLLARES' },
+          { x: winX + winW * 0.80, icon: '🕶️', tag: 'GAFAS' }
+        ];
+        for (const it of showcase) {
+          ctx.fillStyle = '#FBCFE8';
+          ctx.strokeStyle = '#EC4899';
+          ctx.lineWidth = 2.5;
+          ctx.fillRect(it.x - 32, winY + winH - 50, 64, 50);
+          ctx.strokeRect(it.x - 32, winY + winH - 50, 64, 50);
+          ctx.font = '30px Fredoka, sans-serif';
+          ctx.fillText(it.icon, it.x, winY + winH - 72 + Math.sin(st * 4 + it.x) * 4);
+          ctx.fillStyle = '#BE185D';
+          ctx.font = '700 10px Cinzel, serif';
+          ctx.fillText(it.tag, it.x, winY + winH - 22);
+        }
+
+        ctx.fillStyle = '#4A1D38';
+        ctx.fillRect(0, mFloorY, W, H - mFloorY);
+
+        const spacing = Math.min(82, W * 0.13);
+        for (let i = 0; i < 5; i++) {
+          const mx = W * 0.5 + (i - 2) * spacing;
+          const poseBob = Math.sin(st * 6 + i) * 3;
+          members[i](ctx, mx, mFloorY - 76, 1.04, poseBob, false);
+          drawCarriedShoppingBag(ctx, mx + bagSpecs[i].dx, mFloorY - 76 + poseBob + bagSpecs[i].dy, bagSpecs[i].c, bagSpecs[i].trim, bagSpecs[i].lbl);
+        }
+      } else {
+        // ACTO III: Subiendo por la escalera mecánica rumbo al Vestidor Glam
+        const st = t - 17.5;
+        introActLabel.textContent = 'ACTO III • SUBIENDO AL VESTIDOR GLAM VIP';
+        subtitle = 'Las Katseyes terminaron sus compras en el shopping... ¡ahora ayudalas a acomodarlas en su vestidor Glam!!!';
+
+        const bg = ctx.createLinearGradient(0, 0, 0, mFloorY);
+        bg.addColorStop(0, '#1B0716');
+        bg.addColorStop(0.5, '#3A1233');
+        bg.addColorStop(1, '#581C4C');
+        ctx.fillStyle = bg;
+        ctx.fillRect(0, 0, W, mFloorY);
+
+        // Columnas de mármol en el fondo del shopping
+        for (const cx of [W * 0.10, W * 0.50, W * 0.90]) {
+          ctx.fillStyle = 'rgba(255, 240, 248, 0.08)';
+          ctx.fillRect(cx - 16, 0, 32, mFloorY);
+          ctx.strokeStyle = 'rgba(245, 195, 66, 0.25)';
+          ctx.lineWidth = 2;
+          ctx.strokeRect(cx - 16, 0, 32, mFloorY);
+        }
+
+        // Entrepiso superior del Nivel 2 con vitrinas y baranda de cristal
+        const upperDeckY = mFloorY - 185;
+        ctx.fillStyle = '#290B22';
+        ctx.fillRect(W * 0.52, upperDeckY - 110, W * 0.48, 110);
+        ctx.strokeStyle = PALETTE.gold;
+        ctx.lineWidth = 2.5;
+        ctx.strokeRect(W * 0.52, upperDeckY - 110, W * 0.48, 110);
+
+        ctx.fillStyle = 'rgba(253, 242, 248, 0.18)';
+        ctx.fillRect(W * 0.56, upperDeckY - 88, W * 0.38, 74);
+        ctx.fillStyle = PALETTE.goldBright;
+        ctx.font = '800 13px Cinzel, serif';
+        ctx.textAlign = 'center';
+        ctx.fillText('LEVEL 2 ➔ KATSEYE GLAM DRESSING ROOM', W * 0.75, upperDeckY - 96);
+
+        ctx.fillStyle = 'rgba(125, 211, 252, 0.22)';
+        ctx.fillRect(W * 0.52, upperDeckY - 32, W * 0.48, 32);
+        ctx.strokeStyle = '#7DD3FC';
+        ctx.beginPath();
+        ctx.moveTo(W * 0.52, upperDeckY - 32);
+        ctx.lineTo(W, upperDeckY - 32);
+        ctx.stroke();
+
+        // Losa sólida del segundo piso y columna de apoyo
+        ctx.fillStyle = '#3B122E';
+        ctx.strokeStyle = PALETTE.gold;
+        ctx.lineWidth = 3;
+        ctx.fillRect(W * 0.52, upperDeckY, W * 0.48, 22);
+        ctx.strokeRect(W * 0.52, upperDeckY, W * 0.48, 22);
+
+        ctx.fillStyle = '#23091B';
+        ctx.fillRect(W * 0.88, upperDeckY + 22, 28, mFloorY - (upperDeckY + 22));
+        ctx.strokeRect(W * 0.88, upperDeckY + 22, 28, mFloorY - (upperDeckY + 22));
+
+        // Maceta ornamental junto al arranque inferior
+        const plantX = W * 0.08;
+        ctx.fillStyle = PALETTE.gold;
+        ctx.strokeStyle = PALETTE.ink;
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.moveTo(plantX - 14, mFloorY);
+        ctx.lineTo(plantX - 18, mFloorY - 26);
+        ctx.lineTo(plantX + 18, mFloorY - 26);
+        ctx.lineTo(plantX + 14, mFloorY);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+
+        ctx.fillStyle = '#10B981';
+        for (let lf = -2; lf <= 2; lf++) {
+          ctx.beginPath();
+          ctx.ellipse(plantX + lf * 7, mFloorY - 38 - Math.abs(lf) * 2, 13, 6, lf * 0.35, 0, Math.PI * 2);
+          ctx.fill();
+        }
+
+        ctx.fillStyle = '#3B122E';
+        ctx.fillRect(0, mFloorY, W, H - mFloorY);
+        ctx.fillStyle = PALETTE.gold;
+        ctx.fillRect(0, mFloorY, W, 4);
+
+        const landInStart = W * 0.13;
+        const escStartX = W * 0.22;
+        const escStartY = mFloorY;
+        const escEndX = W * 0.76;
+        const escEndY = upperDeckY;
+        const landOutEnd = W * 0.87;
+
+        // Plataformas de embarque y desembarque apoyadas en ambos pisos
+        ctx.fillStyle = '#475569';
+        ctx.strokeStyle = PALETTE.ink;
+        ctx.lineWidth = 2.5;
+        ctx.beginPath();
+        ctx.roundRect(landInStart, mFloorY - 12, escStartX - landInStart + 8, 12, [6, 0, 0, 0]);
+        ctx.fill();
+        ctx.stroke();
+
+        ctx.beginPath();
+        ctx.roundRect(escEndX - 6, upperDeckY - 6, landOutEnd - escEndX + 6, 14, [0, 6, 0, 0]);
+        ctx.fill();
+        ctx.stroke();
+
+        // Viga estructural de la escalera mecánica
+        ctx.fillStyle = '#271729';
+        ctx.strokeStyle = PALETTE.gold;
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        ctx.moveTo(escStartX, escStartY);
+        ctx.lineTo(escEndX, escEndY);
+        ctx.lineTo(escEndX, escEndY + 34);
+        ctx.lineTo(escStartX + 34, escStartY);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+
+        // Peldaños individuales en movimiento
+        const stepCount = 15;
+        const stepCycle = (st * 1.35) % 1;
+        for (let s = 0; s < stepCount; s++) {
+          const u = ((s + stepCycle) / stepCount);
+          const sx = escStartX + (escEndX - escStartX) * u;
+          const sy = escStartY + (escEndY - escStartY) * u;
+          const stepW = (escEndX - escStartX) / stepCount + 3;
+          const stepH = (escStartY - escEndY) / stepCount + 2;
+
+          ctx.fillStyle = '#CBD5E1';
+          ctx.fillRect(sx - 2, sy - stepH, stepW, 4.5);
+          ctx.fillStyle = '#475569';
+          ctx.fillRect(sx - 2, sy - stepH + 4.5, 4, stepH - 4.5);
+          ctx.fillStyle = '#FACC15';
+          ctx.fillRect(sx - 2, sy - stepH, 3, 4.5);
+        }
+
+        // Las 5 integrantes subiendo paradas sobre los escalones
+        const progress = Math.min(1, st / 8.5);
+        for (let i = 0; i < 5; i++) {
+          const frac = Math.min(0.92, Math.max(0.08, 0.12 + i * 0.16 + progress * 0.18));
+          const px = escStartX + (escEndX - escStartX) * frac;
+          const py = escStartY + (escEndY - escStartY) * frac - 76;
+          members[i](ctx, px, py, 0.95, 0, false);
+          drawCarriedShoppingBag(ctx, px + bagSpecs[i].dx, py + bagSpecs[i].dy, bagSpecs[i].c, bagSpecs[i].trim, bagSpecs[i].lbl);
+        }
+
+        // Balaustrada de cristal y pasamanos continuo con extremos curvos
+        const railH = 52;
+        ctx.fillStyle = 'rgba(244, 114, 182, 0.22)';
+        ctx.strokeStyle = 'rgba(255, 253, 249, 0.65)';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.moveTo(landInStart + 10, mFloorY - 12);
+        ctx.lineTo(escStartX, escStartY);
+        ctx.lineTo(escEndX, escEndY);
+        ctx.lineTo(landOutEnd - 8, upperDeckY);
+        ctx.lineTo(landOutEnd - 8, upperDeckY - railH);
+        ctx.lineTo(escEndX - 6, escEndY - railH);
+        ctx.lineTo(escStartX - 6, escStartY - railH);
+        ctx.lineTo(landInStart + 10, mFloorY - 12 - railH);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+
+        ctx.strokeStyle = '#18181B';
+        ctx.lineWidth = 8;
+        ctx.lineCap = 'round';
+        ctx.beginPath();
+        ctx.moveTo(landInStart + 10, mFloorY - 12 - railH);
+        ctx.lineTo(escStartX - 6, escStartY - railH);
+        ctx.lineTo(escEndX - 6, escEndY - railH);
+        ctx.lineTo(landOutEnd - 8, upperDeckY - railH);
+        ctx.stroke();
+
+        ctx.strokeStyle = PALETTE.gold;
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.moveTo(landInStart + 10, mFloorY - 12 - railH);
+        ctx.lineTo(escStartX - 6, escStartY - railH);
+        ctx.lineTo(escEndX - 6, escEndY - railH);
+        ctx.lineTo(landOutEnd - 8, upperDeckY - railH);
+        ctx.stroke();
+      }
+
+      // Barras Letterbox de cine y subtítulo narrativo
+      const barH = Math.max(22, H * 0.048);
+      ctx.fillStyle = '#0D030A';
+      ctx.fillRect(0, 0, W, barH);
+      ctx.fillRect(0, H - barH - 56, W, barH);
+
+      ctx.fillStyle = PALETTE.gold;
+      ctx.font = '800 12px Cinzel, serif';
+      ctx.textAlign = 'left';
+      ctx.fillText('KATSEYE: SHOPPING SPREE • PELÍCULA DE INTRODUCCIÓN', 18, barH - 6);
+
+      // Subtítulo en pantalla
+      ctx.save();
+      ctx.font = '700 15px Fredoka, sans-serif';
+      const boxW = Math.min(W - 28, ctx.measureText(subtitle).width + 40);
+      const boxX = (W - boxW) * 0.5;
+      const boxY = mFloorY + 22;
+
+      ctx.fillStyle = 'rgba(18, 5, 14, 0.9)';
+      ctx.strokeStyle = PALETTE.gold;
+      ctx.lineWidth = 2.2;
+      ctx.beginPath();
+      ctx.roundRect(boxX, boxY - 17, boxW, 34, 10);
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.fillStyle = PALETTE.cream;
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(subtitle, W * 0.5, boxY);
+      ctx.restore();
+    }
+
+    // --- BUCLE PRINCIPAL DE RENDERIZADO ---
+    function render() {
+      ctx.clearRect(0, 0, W, H);
+
+      if (gameState === 'INTRO_MOVIE' || (gameState === 'PAUSED' && previousGameState === 'INTRO_MOVIE')) {
+        drawIntroMovieScene(ctx, introTime);
+        return;
+      }
+
+      if (gameState === 'WON') {
+        drawConcertArenaBackdrop(ctx);
+      } else {
+        drawGlamDressingRoom(ctx);
+      }
+
+      ctx.save();
+      ctx.translate(0, cameraY);
+
+      if (gameState === 'WON') {
+        drawConcertStageFloor(ctx);
+      } else {
+        drawRunwayFloor(ctx);
+      }
+
+      const centerX = W * 0.5;
+      const cheerSpeed = cheerTimer > 0 ? worldTime * 11 : worldTime * 4;
+
+      if (gameState === 'WON') {
+        drawConcertVictoryScene(ctx);
+      } else {
+        const spacing = Math.min(58, W * 0.095);
+        const members = [
+          { fn: drawMember1, name: 'Daniela' },
+          { fn: drawMember2, name: 'Megan' },
+          { fn: drawMember3, name: 'Yoonchae' },
+          { fn: drawMember4, name: 'Lara' },
+          { fn: drawMember5, name: 'Sophia' }
+        ];
+
+        for (let i = 0; i < members.length; i++) {
+          const mx = centerX + (i - 2) * spacing;
+          const mBob = Math.sin(cheerSpeed + i * 0.9) * 2.5;
+          members[i].fn(ctx, mx, floorY - 76, 0.92, mBob, false);
+          drawGlamNameplate(ctx, mx, floorY + 13, members[i].name, 0.9);
+        }
+
+        // Bandeja dorada VIP 3D biselada sostenida sobre sus manos
+        const trayY = getTrayY();
+        const trayW = Math.min(285, W * 0.42);
+        const trayGrad = ctx.createLinearGradient(centerX - trayW * 0.5, trayY, centerX + trayW * 0.5, trayY + 13);
+        trayGrad.addColorStop(0, '#D97706');
+        trayGrad.addColorStop(0.3, '#FDE047');
+        trayGrad.addColorStop(0.5, '#FFFBEB');
+        trayGrad.addColorStop(0.7, '#F5C342');
+        trayGrad.addColorStop(1, '#B45309');
+
+        ctx.fillStyle = trayGrad;
+        ctx.strokeStyle = PALETTE.ink;
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        ctx.roundRect(centerX - trayW * 0.5, trayY, trayW, 13, 6.5);
+        ctx.fill();
+        ctx.stroke();
+
+        ctx.strokeStyle = PALETTE.goldBright;
+        ctx.lineWidth = 2.5;
+        ctx.beginPath();
+        ctx.arc(centerX - trayW * 0.5 - 4, trayY + 6.5, 5, Math.PI * 0.5, Math.PI * 1.5);
+        ctx.arc(centerX + trayW * 0.5 + 4, trayY + 6.5, 5, -Math.PI * 0.5, Math.PI * 0.5);
+        ctx.stroke();
+
+        // Torre de artículos apilados con balanceo desde la bandeja
+        ctx.save();
+        ctx.translate(centerX, trayY);
+        ctx.rotate(swayAngle);
+        ctx.translate(-centerX, -trayY);
+
+        for (const item of stackedItems) {
+          drawStackableItem(ctx, item, false);
+        }
+
+        ctx.restore();
+
+        // Artículo actual oscilando arriba listo para soltar
+        if (swingingItem) {
+          if (!swingingItem.dropping) {
+            ctx.strokeStyle = 'rgba(245, 195, 66, 0.35)';
+            ctx.setLineDash([6, 6]);
+            ctx.lineWidth = 2;
+            ctx.beginPath();
+            ctx.moveTo(swingingItem.x, swingingItem.y);
+            ctx.lineTo(swingingItem.x, swingingItem.y + 82);
+            ctx.stroke();
+            ctx.setLineDash([]);
+          }
+          drawStackableItem(ctx, swingingItem, true);
+        }
+
+        // Artículos cayendo si pierden el equilibrio
+        for (const f of fallingItems) {
+          ctx.save();
+          ctx.translate(f.x, f.y);
+          ctx.rotate(f.rot);
+          drawStackableItem(ctx, { ...f, x: 0, y: 0 }, false);
+          ctx.restore();
+        }
+      }
+
+      // Partículas glam
+      for (const p of particles) {
+        ctx.fillStyle = p.color;
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      // Textos flotantes
+      for (const pop of popups) {
+        ctx.save();
+        ctx.font = '700 17px Cinzel, serif';
+        ctx.textAlign = 'center';
+        ctx.lineWidth = 4;
+        ctx.strokeStyle = PALETTE.ink;
+        ctx.strokeText(pop.text, pop.x, pop.y);
+        ctx.fillStyle = pop.color;
+        ctx.fillText(pop.text, pop.x, pop.y);
+        ctx.restore();
+      }
+
+      ctx.restore();
+    }
+
+    function gameLoop(ts) {
+      if (!lastTime) lastTime = ts;
+      const dt = Math.min((ts - lastTime) / 1000, 0.05);
+      lastTime = ts;
+
+      update(dt);
+      render();
+      requestAnimationFrame(gameLoop);
+    }
+
+    window.addEventListener('resize', resize);
+    window.onload = () => {
+      resize();
+      requestAnimationFrame(gameLoop);
+    };
+  </script>
+</body>
+</html>

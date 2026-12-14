@@ -1,0 +1,1574 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Katseye: Xbox Dance Stage • Arcade Rhythm Edition</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@700;800&family=Fredoka:wght@500;600;700&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --xbox-green: #52E619;
+      --xbox-dark: #070312;
+      --xbox-panel: #150A26;
+      --glam-pink: #EC4899;
+      --glam-gold: #FACC15;
+    }
+
+    * {
+      box-sizing: border-box;
+      user-select: none;
+      -webkit-user-select: none;
+      touch-action: manipulation;
+    }
+
+    html, body {
+      width: 100%;
+      height: 100%;
+      margin: 0;
+      padding: 0;
+      background: radial-gradient(circle at top, #180A2E 0%, #06020D 100%);
+      font-family: 'Fredoka', sans-serif;
+      color: #FFFDF9;
+      overflow: hidden;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+    }
+
+    .xbox-font {
+      font-family: 'Cinzel', serif;
+    }
+
+    #dance-stage {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      max-width: 1080px;
+      max-height: 100vh;
+      background: #070312;
+      border-left: 3px solid rgba(82, 230, 25, 0.65);
+      border-right: 3px solid rgba(82, 230, 25, 0.65);
+      box-shadow: 0 24px 80px rgba(0, 0, 0, 0.95);
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+
+    canvas#danceCanvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      touch-action: none;
+    }
+
+    .member-card {
+      background: linear-gradient(180deg, rgba(33, 14, 58, 0.95) 0%, rgba(14, 6, 26, 0.98) 100%);
+      border: 2px solid rgba(255, 255, 255, 0.16);
+      transition: transform 0.16s ease, border-color 0.16s ease, box-shadow 0.16s ease;
+    }
+
+    .member-card:hover {
+      transform: translateY(-2px);
+      border-color: rgba(82, 230, 25, 0.65);
+    }
+
+    .member-card.selected {
+      border-color: #52E619;
+      box-shadow: 0 0 22px rgba(82, 230, 25, 0.35), inset 0 0 14px rgba(236, 72, 153, 0.22);
+      transform: translateY(-2px);
+    }
+
+    .level-opt {
+      background: rgba(18, 8, 34, 0.9);
+      border: 2px solid rgba(255, 255, 255, 0.18);
+      color: #E2E8F0;
+      transition: all 0.14s ease;
+    }
+
+    .level-opt.active {
+      background: linear-gradient(180deg, rgba(16, 124, 16, 0.55), rgba(21, 10, 38, 0.95));
+      border-color: #52E619;
+      color: #FFFFFF;
+      box-shadow: 0 0 14px rgba(82, 230, 25, 0.3);
+    }
+
+    .arcade-pad-btn {
+      min-height: 58px;
+      border-radius: 18px;
+      font-weight: 800;
+      box-shadow: 0 5px 0 rgba(9, 3, 16, 0.92), 0 8px 18px rgba(0, 0, 0, 0.55);
+      transition: transform 0.08s ease, filter 0.1s ease;
+      touch-action: none;
+    }
+
+    .arcade-pad-btn:active,
+    .arcade-pad-btn.pressed {
+      transform: translateY(3px);
+      filter: brightness(1.22);
+      box-shadow: 0 2px 0 rgba(9, 3, 16, 0.92);
+    }
+  </style>
+</head>
+<body>
+  <div id="dance-stage">
+    <!-- Barra superior estilo consola Xbox -->
+    <header class="relative z-20 flex flex-wrap items-center justify-between gap-2 px-3 py-2 sm:px-5 sm:py-2.5 bg-gradient-to-r from-[#0B1F0E]/95 via-[#1B0C2E]/95 to-[#0B1F0E]/95 border-b-2 border-[#52E619]/60">
+      <div class="flex items-center gap-2 sm:gap-3">
+        <span class="inline-flex items-center justify-center w-7 h-7 rounded-full bg-[#107C10] border border-[#52E619] text-[#A3E635] font-extrabold text-sm shadow">X</span>
+        <div>
+          <div class="xbox-font text-xs sm:text-sm font-extrabold tracking-wider text-[#A3E635]" id="hud-member">Daniela • Normal</div>
+          <div class="text-[10px] sm:text-xs text-pink-200/80">KATSEYE XBOX DANCE STAGE</div>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-2 sm:gap-3">
+        <div class="px-2.5 py-1 rounded-xl bg-[#090414]/90 border border-pink-400/50 text-center">
+          <div class="text-[9px] uppercase tracking-wider text-pink-300">Puntos</div>
+          <div class="text-sm sm:text-base font-bold text-white leading-none" id="hud-score">0</div>
+        </div>
+        <div class="px-2.5 py-1 rounded-xl bg-[#090414]/90 border border-amber-300/50 text-center">
+          <div class="text-[9px] uppercase tracking-wider text-amber-200">Combo</div>
+          <div class="text-sm sm:text-base font-bold text-[#FACC15] leading-none" id="hud-combo">0</div>
+        </div>
+        <div class="hidden sm:flex flex-col px-2.5 py-1 rounded-xl bg-[#090414]/90 border border-[#52E619]/50 text-center">
+          <div class="text-[9px] uppercase tracking-wider text-[#A3E635]">Récord</div>
+          <div class="text-base font-bold text-white leading-none" id="hud-best">0</div>
+        </div>
+        <button type="button" id="pause-btn" class="px-2.5 py-1.5 rounded-xl bg-[#1F1035] hover:bg-[#2D174D] border border-pink-400/60 text-xs font-bold text-white cursor-pointer">⏸ PAUSA</button>
+        <button type="button" id="mute-btn" class="px-2.5 py-1.5 rounded-xl bg-[#107C10]/80 hover:bg-[#107C10] border border-[#52E619] text-xs font-bold text-white cursor-pointer">🔊 SONIDO</button>
+      </div>
+    </header>
+
+    <!-- Área central de escenario y pista de flechas -->
+    <div class="relative flex-1 min-h-0 w-full">
+      <canvas id="danceCanvas"></canvas>
+
+      <!-- Modal de selección de integrante y dificultad -->
+      <div id="select-modal" class="absolute inset-0 z-30 flex items-center justify-center p-3 sm:p-5 bg-[#06020D]/85 backdrop-blur-sm overflow-y-auto">
+        <div class="w-full max-w-4xl rounded-3xl bg-gradient-to-b from-[#1E0D36]/95 to-[#0C0518]/98 border-2 border-[#52E619] p-4 sm:p-6 shadow-2xl my-auto">
+          <div class="text-center mb-3 sm:mb-4">
+            <div class="inline-block px-3.5 py-1 rounded-full bg-[#107C10]/30 border border-[#52E619] text-[#A3E635] xbox-font text-[10px] sm:text-xs font-bold tracking-widest mb-1.5">
+              XBOX ARCADE EDITION • TEEN 3D STYLE • 5 KATSEYE MEMBERS
+            </div>
+            <h1 class="xbox-font text-xl sm:text-3xl font-extrabold text-white drop-shadow mb-1">
+              Katseye: Xbox Dance Stage
+            </h1>
+            <p class="text-xs sm:text-sm text-pink-200/90">
+              Elegí a tu integrante favorita, ajustá el nivel y seguí las flechas con el teclado o los botones en pantalla.
+            </p>
+          </div>
+
+          <!-- Tarjetas de las 5 integrantes -->
+          <div id="member-cards" class="grid grid-cols-2 sm:grid-cols-5 gap-2.5 sm:gap-3 mb-4"></div>
+
+          <!-- Selector de dificultad y velocidad -->
+          <div class="flex flex-col lg:flex-row items-stretch lg:items-center justify-between gap-3 rounded-2xl bg-[#090414]/85 border border-white/15 p-3 mb-4">
+            <div class="flex flex-wrap items-center gap-1.5 sm:gap-2">
+              <span class="text-xs font-bold text-pink-300 mr-1">NIVEL:</span>
+              <button type="button" data-diff="amateur" class="level-opt px-3 py-1.5 rounded-xl text-xs font-bold cursor-pointer">🌱 Amateur (Suave)</button>
+              <button type="button" data-diff="normal" class="level-opt active px-3 py-1.5 rounded-xl text-xs font-bold cursor-pointer">🎮 Normal</button>
+              <button type="button" data-diff="profesional" class="level-opt px-3 py-1.5 rounded-xl text-xs font-bold cursor-pointer">🔥 Profesional</button>
+              <button type="button" data-diff="experto" class="level-opt px-3 py-1.5 rounded-xl text-xs font-bold cursor-pointer">👑 Experto</button>
+            </div>
+
+            <button type="button" id="speed-btn" class="px-3.5 py-2 rounded-xl bg-gradient-to-r from-pink-600 to-purple-600 border border-amber-300 text-xs font-extrabold text-white cursor-pointer shadow">
+              ⚡ VELOCIDAD: NORMAL (1x)
+            </button>
+          </div>
+
+          <button type="button" id="start-dance-btn" class="w-full py-3.5 rounded-2xl bg-gradient-to-b from-[#65F224] to-[#107C10] hover:brightness-105 active:translate-y-0.5 border-2 border-[#D9F99D] xbox-font text-base sm:text-xl font-extrabold text-[#081506] tracking-wider cursor-pointer shadow-lg">
+            ¡SALIR A BAILAR EN XBOX!
+          </button>
+        </div>
+      </div>
+
+      <!-- Modal de resumen al terminar la canción -->
+      <div id="summary-modal" class="hidden absolute inset-0 z-30 flex items-center justify-center p-4 bg-[#06020D]/85 backdrop-blur-sm">
+        <div class="w-full max-w-md rounded-3xl bg-gradient-to-b from-[#23103F] to-[#0E061A] border-2 border-[#52E619] p-5 sm:p-6 text-center shadow-2xl">
+          <div class="inline-block px-3 py-1 rounded-full bg-pink-600/30 border border-pink-400 text-pink-200 xbox-font text-xs font-bold mb-2">
+            COREOGRAFÍA COMPLETADA
+          </div>
+          <h2 class="xbox-font text-2xl font-extrabold text-white mb-1" id="sum-member">Daniela</h2>
+          <p class="text-xs sm:text-sm text-purple-200/85 mb-4">¡Gran presentación en el escenario Xbox!</p>
+
+          <div class="grid grid-cols-2 gap-2.5 rounded-2xl bg-[#090414]/80 border border-white/15 p-3.5 mb-4 text-left">
+            <div>
+              <div class="text-[10px] uppercase text-pink-300">Puntaje Final</div>
+              <div class="text-2xl font-extrabold text-[#FACC15]" id="sum-score">0</div>
+            </div>
+            <div>
+              <div class="text-[10px] uppercase text-[#A3E635]">Combo Máximo</div>
+              <div class="text-2xl font-extrabold text-white" id="sum-combo">0</div>
+            </div>
+            <div>
+              <div class="text-[10px] uppercase text-sky-300">Aciertos</div>
+              <div class="text-lg font-bold text-emerald-300" id="sum-hits">0</div>
+            </div>
+            <div>
+              <div class="text-[10px] uppercase text-rose-300">Fallos</div>
+              <div class="text-lg font-bold text-rose-300" id="sum-misses">0</div>
+            </div>
+          </div>
+
+          <div class="flex flex-col sm:flex-row gap-2.5">
+            <button type="button" id="replay-dance-btn" class="flex-1 py-3 rounded-2xl bg-gradient-to-b from-[#65F224] to-[#107C10] border-2 border-[#D9F99D] xbox-font text-sm font-extrabold text-[#081506] cursor-pointer">
+              ↻ BAILAR DE NUEVO
+            </button>
+            <button type="button" id="change-member-btn" class="flex-1 py-3 rounded-2xl bg-gradient-to-b from-[#F472B6] to-[#DB2777] border-2 border-amber-200 xbox-font text-sm font-extrabold text-white cursor-pointer">
+              ★ CAMBIAR INTEGRANTE
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Controles táctiles de 4 flechas en pantalla (ideales para celular y escritorio) -->
+    <footer class="relative z-20 px-3 py-2.5 sm:px-6 sm:py-3 bg-gradient-to-t from-[#06020C] via-[#130824]/95 to-[#1B0C2E]/95 border-t-2 border-[#52E619]/50">
+      <div class="max-w-xl mx-auto grid grid-cols-4 gap-2.5 sm:gap-4">
+        <button type="button" data-dir="left" aria-label="Flecha Izquierda" class="arcade-pad-btn bg-gradient-to-b from-pink-500 to-rose-700 border-2 border-pink-200 text-white text-2xl sm:text-3xl flex flex-col items-center justify-center cursor-pointer">
+          <span>←</span>
+          <span class="text-[9px] font-bold tracking-wider opacity-85">LEFT</span>
+        </button>
+        <button type="button" data-dir="down" aria-label="Flecha Abajo" class="arcade-pad-btn bg-gradient-to-b from-sky-400 to-blue-700 border-2 border-sky-200 text-white text-2xl sm:text-3xl flex flex-col items-center justify-center cursor-pointer">
+          <span>↓</span>
+          <span class="text-[9px] font-bold tracking-wider opacity-85">DOWN</span>
+        </button>
+        <button type="button" data-dir="up" aria-label="Flecha Arriba" class="arcade-pad-btn bg-gradient-to-b from-[#65F224] to-[#107C10] border-2 border-lime-200 text-[#071505] text-2xl sm:text-3xl flex flex-col items-center justify-center cursor-pointer">
+          <span>↑</span>
+          <span class="text-[9px] font-bold tracking-wider opacity-90">UP</span>
+        </button>
+        <button type="button" data-dir="right" aria-label="Flecha Derecha" class="arcade-pad-btn bg-gradient-to-b from-amber-300 to-amber-600 border-2 border-amber-100 text-[#1A0E02] text-2xl sm:text-3xl flex flex-col items-center justify-center cursor-pointer">
+          <span>→</span>
+          <span class="text-[9px] font-bold tracking-wider opacity-90">RIGHT</span>
+        </button>
+      </div>
+    </footer>
+  </div>
+
+  <script>
+    /**
+     * =========================================================================
+     * KATSEYE: XBOX DANCE STAGE
+     * Videojuego de ritmo y baile arcade con estética Xbox (6ª generación),
+     * personajes adolescentes estilizados con sombreado 3D en 16 millones de
+     * colores, 4 dificultades (Amateur ralentizado para niñas menores, Normal,
+     * Profesional y Experto), y controles por teclado + 4 botones táctiles.
+     * =========================================================================
+     */
+
+    const KATSEYE_MEMBERS = [
+      {
+        id: 'daniela',
+        name: 'Daniela',
+        role: 'Main Dancer • Rhythm Star',
+        accent: '#F472B6',
+        skin: '#E7B693',
+        skinShade: '#B8805A',
+        skinHi: '#FBDCC4',
+        hair: '#241410',
+        hairHi: '#6D4335',
+        hairType: 'curls',
+        topColor: '#E879F9',
+        skirtColor: '#F5EAD6',
+        shoeColor: '#DDD6FE'
+      },
+      {
+        id: 'megan',
+        name: 'Megan',
+        role: 'Lead Vocal & Rap • Cat Cap',
+        accent: '#52E619',
+        skin: '#ECC6A8',
+        skinShade: '#C49472',
+        skinHi: '#FBE2CE',
+        hair: '#3B251E',
+        hairHi: '#7C4D3B',
+        hairType: 'catcap',
+        topColor: '#6EE7B7',
+        skirtColor: '#FFFDF9',
+        shoeColor: '#A7F3D0'
+      },
+      {
+        id: 'yoonchae',
+        name: 'Yoonchae',
+        role: 'Vocal Ace • Crown Glam',
+        accent: '#FACC15',
+        skin: '#F3CFB3',
+        skinShade: '#CC9F7E',
+        skinHi: '#FFE6D4',
+        hair: '#F3D08A',
+        hairHi: '#FEF9C3',
+        hairType: 'crown',
+        topColor: '#F472B6',
+        skirtColor: '#9CA3AF',
+        shoeColor: '#F8FAFC'
+      },
+      {
+        id: 'lara',
+        name: 'Lara',
+        role: 'Power Vocal • Beret Chic',
+        accent: '#38BDF8',
+        skin: '#C68B63',
+        skinShade: '#96613E',
+        skinHi: '#E5AE8A',
+        hair: '#1D1412',
+        hairHi: '#5C3A2E',
+        hairType: 'beret',
+        topColor: '#7DD3FC',
+        skirtColor: '#F472B6',
+        shoeColor: '#E5D5C0'
+      },
+      {
+        id: 'sophia',
+        name: 'Sophia',
+        role: 'Leader & Visual • Stage Diva',
+        accent: '#C084FC',
+        skin: '#E8BE9E',
+        skinShade: '#BC8C6B',
+        skinHi: '#FCE0CA',
+        hair: '#181214',
+        hairHi: '#52464B',
+        hairType: 'sleek',
+        topColor: '#9CA3AF',
+        skirtColor: '#F9A8D4',
+        shoeColor: '#E5E7EB'
+      }
+    ];
+
+    const DIRS = [
+      { key: 'left',  symbol: '←', angle: -Math.PI * 0.5, color: '#F472B6' },
+      { key: 'down',  symbol: '↓', angle: Math.PI,        color: '#38BDF8' },
+      { key: 'up',    symbol: '↑', angle: 0,              color: '#52E619' },
+      { key: 'right', symbol: '→', angle: Math.PI * 0.5,  color: '#FACC15' }
+    ];
+
+    // Amateur tiene intervalos más amplios y caída lenta para niñas menores
+    const DIFFICULTIES = {
+      amateur:     { label: 'Amateur',     spawnInterval: 1.25, noteSpeed: 165, hitWindow: 58 },
+      normal:      { label: 'Normal',      spawnInterval: 0.72, noteSpeed: 280, hitWindow: 44 },
+      profesional: { label: 'Profesional', spawnInterval: 0.50, noteSpeed: 380, hitWindow: 38 },
+      experto:     { label: 'Experto',     spawnInterval: 0.36, noteSpeed: 475, hitWindow: 34 }
+    };
+
+    const danceCanvas = document.getElementById('danceCanvas');
+    const ctx = danceCanvas.getContext('2d');
+    const danceStage = document.getElementById('dance-stage');
+
+    let W = 960;
+    let H = 560;
+    let selectedMemberIdx = 0;
+    let selectedDiffKey = 'normal';
+    let speedMultiplier = 1;
+    let gameState = 'SELECT'; // 'SELECT', 'PLAYING', 'PAUSED', 'FINISHED'
+    let score = 0;
+    let combo = 0;
+    let maxCombo = 0;
+    let hitsCount = 0;
+    let missesCount = 0;
+    let roundElapsed = 0;
+    const ROUND_DURATION = 45;
+    let spawnTimer = 0.5;
+    let notes = [];
+    let effects = [];
+    let receptorFlash = [0, 0, 0, 0];
+    let dancePulse = 0;
+    let lastDanceDir = 2;
+    let worldTime = 0;
+    let lastFrameTime = 0;
+    let muted = false;
+    let audioCtx = null;
+    let bestScore = 0;
+
+    try {
+      bestScore = parseInt(localStorage.getItem('katseye_xbox_dance_best_v1') || '0', 10) || 0;
+    } catch (e) {
+      bestScore = 0;
+    }
+
+    function playBeatSound(freq, type = 'triangle', dur = 0.12, vol = 0.08) {
+      if (muted) return;
+      try {
+        const AC = window.AudioContext || window.webkitAudioContext;
+        if (!AC) return;
+        if (!audioCtx) audioCtx = new AC();
+        if (audioCtx.state === 'suspended') audioCtx.resume();
+        const now = audioCtx.currentTime;
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.type = type;
+        osc.frequency.setValueAtTime(freq, now);
+        gain.gain.setValueAtTime(vol, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + dur);
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+        osc.start(now);
+        osc.stop(now + dur);
+      } catch (e) {}
+    }
+
+    function syncHUD() {
+      const m = KATSEYE_MEMBERS[selectedMemberIdx] || KATSEYE_MEMBERS[0];
+      const d = DIFFICULTIES[selectedDiffKey] || DIFFICULTIES.normal;
+
+      if (score > bestScore) {
+        bestScore = Math.floor(score);
+        try {
+          localStorage.setItem('katseye_xbox_dance_best_v1', String(bestScore));
+        } catch (e) {}
+      }
+
+      const setTxt = (id, val) => {
+        const el = document.getElementById(id);
+        if (el) el.textContent = val;
+      };
+
+      setTxt('hud-member', `${m.name} • ${d.label}`);
+      setTxt('hud-score', Math.floor(score));
+      setTxt('hud-combo', combo);
+      setTxt('hud-best', bestScore);
+      setTxt('sum-member', m.name);
+      setTxt('sum-score', Math.floor(score));
+      setTxt('sum-combo', maxCombo);
+      setTxt('sum-hits', hitsCount);
+      setTxt('sum-misses', missesCount);
+    }
+
+    // Retrato de alta definición (16 millones de colores / sombreado 3D estilizado teen)
+    function renderMemberPortraitCanvas(pCanvas, member) {
+      const pctx = pCanvas.getContext('2d');
+      pctx.clearRect(0, 0, pCanvas.width, pCanvas.height);
+      const cx = pCanvas.width * 0.5;
+      const cy = pCanvas.height * 0.60;
+
+      const halo = pctx.createRadialGradient(cx - 8, cy - 22, 3, cx, cy - 10, 58);
+      halo.addColorStop(0, member.accent + 'AA');
+      halo.addColorStop(0.45, 'rgba(82, 230, 25, 0.22)');
+      halo.addColorStop(0.78, 'rgba(236, 72, 153, 0.14)');
+      halo.addColorStop(1, 'rgba(0, 0, 0, 0)');
+      pctx.fillStyle = halo;
+      pctx.beginPath();
+      pctx.arc(cx, cy - 10, 58, 0, Math.PI * 2);
+      pctx.fill();
+
+      pctx.save();
+      pctx.lineCap = 'round';
+      pctx.lineJoin = 'round';
+
+      const backHairG = pctx.createLinearGradient(cx - 24, cy - 44, cx + 24, cy + 20);
+      backHairG.addColorStop(0, '#FFF5EB');
+      backHairG.addColorStop(0.16, member.hairHi);
+      backHairG.addColorStop(0.55, member.hair);
+      backHairG.addColorStop(1, '#09030A');
+      pctx.fillStyle = backHairG;
+      pctx.strokeStyle = 'rgba(9, 3, 15, 0.82)';
+      pctx.lineWidth = 1.6;
+      pctx.beginPath();
+      pctx.roundRect(cx - 18, cy - 38, 36, 52, 13);
+      pctx.fill();
+      pctx.stroke();
+
+      const hairSpecG = pctx.createLinearGradient(cx - 16, cy - 34, cx + 14, cy + 8);
+      hairSpecG.addColorStop(0, 'rgba(255, 255, 255, 0.42)');
+      hairSpecG.addColorStop(0.5, 'rgba(255, 255, 255, 0.08)');
+      hairSpecG.addColorStop(1, 'rgba(255, 255, 255, 0)');
+      pctx.fillStyle = hairSpecG;
+      pctx.beginPath();
+      pctx.roundRect(cx - 15, cy - 34, 30, 42, 11);
+      pctx.fill();
+
+      if (member.id === 'daniela') {
+        for (let wy = cy - 28; wy <= cy + 12; wy += 9) {
+          const curlG = pctx.createRadialGradient(cx - 19, wy - 2, 1, cx - 17, wy, 6.2);
+          curlG.addColorStop(0, member.hairHi);
+          curlG.addColorStop(0.7, member.hair);
+          curlG.addColorStop(1, '#0A0406');
+          pctx.fillStyle = curlG;
+          pctx.beginPath();
+          pctx.arc(cx - 17, wy, 5.8, 0, Math.PI * 2);
+          pctx.arc(cx + 17, wy, 5.8, 0, Math.PI * 2);
+          pctx.fill();
+          pctx.stroke();
+        }
+      } else if (member.id === 'megan') {
+        for (let ty = cy - 8; ty <= cy + 22; ty += 7) {
+          const beadG = pctx.createRadialGradient(cx + 15.8, ty - 1.2, 0.5, cx + 17, ty, 3.8);
+          beadG.addColorStop(0, '#FFFFFF');
+          beadG.addColorStop(0.45, '#F472B6');
+          beadG.addColorStop(1, '#9D174D');
+          pctx.fillStyle = beadG;
+          pctx.beginPath();
+          pctx.arc(cx + 17, ty, 3.5, 0, Math.PI * 2);
+          pctx.fill();
+          pctx.stroke();
+        }
+      }
+
+      const neckG = pctx.createLinearGradient(cx - 6, cy - 7, cx + 6, cy + 8);
+      neckG.addColorStop(0, member.skinShade);
+      neckG.addColorStop(0.48, member.skin);
+      neckG.addColorStop(0.85, member.skinHi);
+      neckG.addColorStop(1, member.skinShade);
+      pctx.fillStyle = neckG;
+      pctx.strokeStyle = 'rgba(9, 3, 15, 0.75)';
+      pctx.lineWidth = 1.5;
+      pctx.beginPath();
+      pctx.roundRect(cx - 4.5, cy - 7, 9, 14, 3);
+      pctx.fill();
+      pctx.stroke();
+
+      const topG = pctx.createLinearGradient(cx - 22, cy + 5, cx + 24, cy + 36);
+      topG.addColorStop(0, '#FFFDF9');
+      topG.addColorStop(0.18, member.skinHi);
+      topG.addColorStop(0.48, member.topColor);
+      topG.addColorStop(0.82, '#3B0A45');
+      topG.addColorStop(1, '#120319');
+      pctx.fillStyle = topG;
+      pctx.strokeStyle = 'rgba(9, 3, 15, 0.8)';
+      pctx.lineWidth = 1.7;
+      pctx.beginPath();
+      pctx.moveTo(cx - 19, cy + 7);
+      pctx.lineTo(cx + 19, cy + 7);
+      pctx.lineTo(cx + 14, cy + 35);
+      pctx.lineTo(cx - 14, cy + 35);
+      pctx.closePath();
+      pctx.fill();
+      pctx.stroke();
+
+      if (member.id === 'daniela') {
+        const corsetG = pctx.createLinearGradient(cx - 13.5, cy + 17, cx + 13.5, cy + 32);
+        corsetG.addColorStop(0, '#FFFFFF');
+        corsetG.addColorStop(0.65, '#F1F5F9');
+        corsetG.addColorStop(1, '#94A3B8');
+        pctx.fillStyle = corsetG;
+        pctx.fillRect(cx - 13.5, cy + 17, 27, 15);
+        pctx.strokeRect(cx - 13.5, cy + 17, 27, 15);
+      } else if (member.id === 'megan') {
+        const slvG = pctx.createLinearGradient(cx - 25, cy + 7, cx - 17.5, cy + 23);
+        slvG.addColorStop(0, '#FFFFFF');
+        slvG.addColorStop(0.65, '#E2E8F0');
+        slvG.addColorStop(1, '#94A3B8');
+        pctx.fillStyle = slvG;
+        pctx.beginPath();
+        pctx.roundRect(cx - 25, cy + 7, 7.5, 16, 4);
+        pctx.roundRect(cx + 17.5, cy + 7, 7.5, 16, 4);
+        pctx.fill();
+        pctx.stroke();
+      } else if (member.id === 'sophia') {
+        pctx.fillStyle = '#FFFFFF';
+        pctx.beginPath();
+        pctx.moveTo(cx - 6, cy + 7);
+        pctx.lineTo(cx + 6, cy + 7);
+        pctx.lineTo(cx + 3.5, cy + 20);
+        pctx.lineTo(cx - 3.5, cy + 20);
+        pctx.closePath();
+        pctx.fill();
+        pctx.fillStyle = '#EC4899';
+        pctx.beginPath();
+        pctx.arc(cx, cy + 5, 2.8, 0, Math.PI * 2);
+        pctx.fill();
+      }
+
+      const fg = pctx.createRadialGradient(cx - 4, cy - 23, 1.5, cx, cy - 18, 15);
+      fg.addColorStop(0, '#FFFDF9');
+      fg.addColorStop(0.28, member.skinHi);
+      fg.addColorStop(0.72, member.skin);
+      fg.addColorStop(1, member.skinShade);
+      pctx.fillStyle = fg;
+      pctx.beginPath();
+      pctx.moveTo(cx - 11.5, cy - 26);
+      pctx.quadraticCurveTo(cx - 12.2, cy - 12, cx, cy - 5.5);
+      pctx.quadraticCurveTo(cx + 12.2, cy - 12, cx + 11.5, cy - 26);
+      pctx.quadraticCurveTo(cx + 11, cy - 31.5, cx, cy - 31.5);
+      pctx.quadraticCurveTo(cx - 11, cy - 31.5, cx - 11.5, cy - 26);
+      pctx.closePath();
+      pctx.fill();
+      pctx.stroke();
+
+      pctx.strokeStyle = '#1E100C';
+      pctx.lineWidth = 1.5;
+      pctx.beginPath();
+      pctx.moveTo(cx - 9, cy - 22.5);
+      pctx.quadraticCurveTo(cx - 5.5, cy - 25, cx - 2.5, cy - 22.8);
+      pctx.moveTo(cx + 2.5, cy - 22.8);
+      pctx.quadraticCurveTo(cx + 5.5, cy - 25, cx + 9, cy - 22.5);
+      pctx.stroke();
+
+      for (const s of [-1, 1]) {
+        const ex = cx + s * 5.2;
+        const ey = cy - 18.5;
+        pctx.fillStyle = '#FFFFFF';
+        pctx.strokeStyle = '#120614';
+        pctx.lineWidth = 1.3;
+        pctx.beginPath();
+        pctx.ellipse(ex, ey, 3.0, 2.5, 0, 0, Math.PI * 2);
+        pctx.fill();
+        pctx.stroke();
+
+        const irisG = pctx.createLinearGradient(ex, ey - 2, ex, ey + 2);
+        irisG.addColorStop(0, '#6B3E21');
+        irisG.addColorStop(1, '#1E0C05');
+        pctx.fillStyle = irisG;
+        pctx.beginPath();
+        pctx.arc(ex + s * 0.25, ey, 1.75, 0, Math.PI * 2);
+        pctx.fill();
+
+        pctx.fillStyle = '#FFFFFF';
+        pctx.beginPath();
+        pctx.arc(ex - 0.7, ey - 0.9, 0.85, 0, Math.PI * 2);
+        pctx.fill();
+      }
+
+      const lipG = pctx.createLinearGradient(cx, cy - 11, cx, cy - 7.5);
+      lipG.addColorStop(0, '#F472B6');
+      lipG.addColorStop(0.5, '#DB2777');
+      lipG.addColorStop(1, '#831843');
+      pctx.fillStyle = lipG;
+      pctx.beginPath();
+      pctx.moveTo(cx - 4.2, cy - 9.5);
+      pctx.quadraticCurveTo(cx, cy - 11.2, cx + 4.2, cy - 9.5);
+      pctx.quadraticCurveTo(cx, cy - 6.8, cx - 4.2, cy - 9.5);
+      pctx.closePath();
+      pctx.fill();
+
+      pctx.strokeStyle = '#120614';
+      pctx.lineWidth = 1.8;
+      if (member.hairType === 'catcap') {
+        const capG = pctx.createLinearGradient(cx - 14, cy - 38, cx + 14, cy - 24);
+        capG.addColorStop(0, '#FCE7F3');
+        capG.addColorStop(0.6, '#F472B6');
+        capG.addColorStop(1, '#9D174D');
+        pctx.fillStyle = capG;
+        pctx.beginPath();
+        pctx.arc(cx, cy - 25, 12.5, Math.PI, 0);
+        pctx.fill();
+        pctx.stroke();
+        pctx.beginPath();
+        pctx.moveTo(cx - 10, cy - 31); pctx.lineTo(cx - 8, cy - 41); pctx.lineTo(cx - 3, cy - 34);
+        pctx.moveTo(cx + 10, cy - 31); pctx.lineTo(cx + 8, cy - 41); pctx.lineTo(cx + 3, cy - 34);
+        pctx.fill();
+        pctx.stroke();
+        pctx.fillStyle = '#DB2777';
+        pctx.beginPath();
+        pctx.ellipse(cx, cy - 25, 16.5, 3.2, 0, 0, Math.PI * 2);
+        pctx.fill();
+        pctx.stroke();
+      } else if (member.hairType === 'crown') {
+        pctx.fillStyle = '#F9A8D4';
+        pctx.beginPath();
+        pctx.roundRect(cx - 12, cy - 31, 24, 5.5, 2.5);
+        pctx.fill();
+        pctx.stroke();
+        pctx.fillStyle = '#FEF08A';
+        for (let sx = -9; sx <= 9; sx += 4.5) {
+          pctx.beginPath();
+          pctx.moveTo(cx + sx - 2, cy - 31);
+          pctx.lineTo(cx + sx, cy - 39);
+          pctx.lineTo(cx + sx + 2, cy - 31);
+          pctx.closePath();
+          pctx.fill();
+          pctx.stroke();
+        }
+      } else if (member.hairType === 'beret') {
+        pctx.fillStyle = '#F472B6';
+        pctx.beginPath();
+        pctx.ellipse(cx + 2, cy - 33, 14, 5.5, 0.14, 0, Math.PI * 2);
+        pctx.fill();
+        pctx.stroke();
+      } else {
+        pctx.fillStyle = member.hair;
+        pctx.beginPath();
+        pctx.arc(cx, cy - 26, 12.2, Math.PI * 1.03, Math.PI * 1.97);
+        pctx.fill();
+        pctx.stroke();
+      }
+
+      pctx.restore();
+    }
+
+    function buildMemberCards() {
+      const container = document.getElementById('member-cards');
+      if (!container) return;
+      container.innerHTML = '';
+
+      KATSEYE_MEMBERS.forEach((m, idx) => {
+        const card = document.createElement('button');
+        card.type = 'button';
+        card.className = `member-card rounded-2xl p-2.5 flex flex-col items-center text-center cursor-pointer ${idx === selectedMemberIdx ? 'selected' : ''}`;
+
+        const pCanvas = document.createElement('canvas');
+        pCanvas.width = 96;
+        pCanvas.height = 104;
+        pCanvas.className = 'w-20 h-22 sm:w-24 sm:h-26 mb-1.5';
+        renderMemberPortraitCanvas(pCanvas, m);
+
+        const nameEl = document.createElement('div');
+        nameEl.className = 'xbox-font text-xs sm:text-sm font-bold text-white leading-tight';
+        nameEl.textContent = m.name;
+
+        const roleEl = document.createElement('div');
+        roleEl.className = 'text-[10px] sm:text-xs font-semibold mt-0.5';
+        roleEl.style.color = m.accent;
+        roleEl.textContent = m.role;
+
+        card.appendChild(pCanvas);
+        card.appendChild(nameEl);
+        card.appendChild(roleEl);
+
+        card.addEventListener('click', () => {
+          selectedMemberIdx = idx;
+          document.querySelectorAll('.member-card').forEach((el, cIdx) => {
+            el.classList.toggle('selected', cIdx === idx);
+          });
+          syncHUD();
+          renderStage(ctx);
+        });
+
+        container.appendChild(card);
+      });
+    }
+
+    function drawXboxStageBackdrop(ctx, member) {
+      const t = worldTime;
+      const stageFloorY = H * 0.74;
+
+      const bg = ctx.createLinearGradient(0, 0, 0, stageFloorY);
+      bg.addColorStop(0, '#05020D');
+      bg.addColorStop(0.32, '#16082B');
+      bg.addColorStop(0.68, '#2C0E4A');
+      bg.addColorStop(1, '#3E145C');
+      ctx.fillStyle = bg;
+      ctx.fillRect(0, 0, W, stageFloorY);
+
+      const dancerSpotX = W < 620 ? W * 0.5 : Math.min(W * 0.28, 280);
+      const aura = ctx.createRadialGradient(dancerSpotX, stageFloorY - 85, 12, dancerSpotX, stageFloorY - 85, Math.max(190, H * 0.36));
+      aura.addColorStop(0, member.accent + '55');
+      aura.addColorStop(0.55, 'rgba(82, 230, 25, 0.12)');
+      aura.addColorStop(1, 'rgba(0, 0, 0, 0)');
+      ctx.fillStyle = aura;
+      ctx.fillRect(0, 0, W, stageFloorY);
+
+      const beams = [
+        { x: W * 0.14, c1: 'rgba(82, 230, 25, 0.24)', c2: 'rgba(82, 230, 25, 0.02)' },
+        { x: W * 0.30, c1: 'rgba(236, 72, 153, 0.26)', c2: 'rgba(236, 72, 153, 0.02)' },
+        { x: W * 0.46, c1: 'rgba(56, 189, 248, 0.22)', c2: 'rgba(56, 189, 248, 0.02)' },
+        { x: W * 0.62, c1: 'rgba(250, 204, 21, 0.22)', c2: 'rgba(250, 204, 21, 0.02)' }
+      ];
+      for (let i = 0; i < beams.length; i++) {
+        const sw = Math.sin(t * 2.2 + i * 1.4) * 95;
+        const beamGrad = ctx.createLinearGradient(beams[i].x, 0, beams[i].x + sw, stageFloorY);
+        beamGrad.addColorStop(0, beams[i].c1);
+        beamGrad.addColorStop(1, beams[i].c2);
+        ctx.fillStyle = beamGrad;
+        ctx.beginPath();
+        ctx.moveTo(beams[i].x - 12, 0);
+        ctx.lineTo(beams[i].x + 12, 0);
+        ctx.lineTo(beams[i].x + sw + 105, stageFloorY);
+        ctx.lineTo(beams[i].x + sw - 105, stageFloorY);
+        ctx.closePath();
+        ctx.fill();
+      }
+
+      const floorG = ctx.createLinearGradient(0, stageFloorY, 0, H);
+      floorG.addColorStop(0, '#361354');
+      floorG.addColorStop(0.22, '#1A092E');
+      floorG.addColorStop(0.7, '#0D0419');
+      floorG.addColorStop(1, '#05020B');
+      ctx.fillStyle = floorG;
+      ctx.fillRect(0, stageFloorY, W, H - stageFloorY);
+
+      const floorSheen = ctx.createLinearGradient(0, stageFloorY, 0, stageFloorY + Math.min(90, (H - stageFloorY) * 0.75));
+      floorSheen.addColorStop(0, 'rgba(255, 255, 255, 0.16)');
+      floorSheen.addColorStop(1, 'rgba(255, 255, 255, 0)');
+      ctx.fillStyle = floorSheen;
+      ctx.fillRect(0, stageFloorY, W, Math.min(90, (H - stageFloorY) * 0.75));
+
+      ctx.strokeStyle = '#52E619';
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.moveTo(0, stageFloorY);
+      ctx.lineTo(W, stageFloorY);
+      ctx.stroke();
+
+      const ringPulse = 1 + Math.sin(t * 6) * 0.04;
+      const ringGlow = ctx.createRadialGradient(dancerSpotX, stageFloorY + 6, 12, dancerSpotX, stageFloorY + 6, 82 * ringPulse);
+      ringGlow.addColorStop(0, member.accent + '44');
+      ringGlow.addColorStop(1, 'rgba(0, 0, 0, 0)');
+      ctx.fillStyle = ringGlow;
+      ctx.beginPath();
+      ctx.ellipse(dancerSpotX, stageFloorY + 6, 82 * ringPulse, 18 * ringPulse, 0, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.strokeStyle = member.accent;
+      ctx.lineWidth = 2.5;
+      ctx.beginPath();
+      ctx.ellipse(dancerSpotX, stageFloorY + 6, 68 * ringPulse, 13 * ringPulse, 0, 0, Math.PI * 2);
+      ctx.stroke();
+    }
+
+    function drawArticulatedDancerXbox(ctx, member, x, y, scale, isReflection = false) {
+      const t = worldTime * 7.5;
+      const bounce = Math.abs(Math.sin(t)) * (-7 - dancePulse * 12);
+      const groove = Math.sin(t * 0.5) + dancePulse * (lastDanceDir === 0 ? -0.75 : lastDanceDir === 3 ? 0.75 : 0.45);
+
+      const torsoTilt = groove * 0.14;
+      const headTilt = -groove * 0.15 + Math.sin(t) * 0.05;
+      const thighL = Math.sin(t) * 0.36;
+      const kneeL = Math.max(0.08, -Math.cos(t) * 0.48 + 0.16);
+      const thighR = -Math.sin(t) * 0.36;
+      const kneeR = Math.max(0.08, Math.cos(t) * 0.48 + 0.16);
+
+      const armBoost = dancePulse * 0.85;
+      const shL = -0.65 + Math.sin(t) * 0.48 - (lastDanceDir === 2 ? armBoost : 0);
+      const elL = -0.55 + Math.cos(t) * 0.35;
+      const shR = 0.65 - Math.sin(t) * 0.48 + (lastDanceDir === 2 ? armBoost : 0);
+      const elR = 0.55 - Math.cos(t) * 0.35;
+
+      ctx.save();
+      if (isReflection) {
+        ctx.translate(x, y + (y - (y - 68 * scale)));
+        ctx.scale(scale, -scale * 0.55);
+        ctx.globalAlpha = 0.24;
+      } else {
+        ctx.translate(x, y - 68 * scale + bounce);
+        ctx.scale(scale, scale);
+      }
+
+      ctx.lineCap = 'round';
+      ctx.lineJoin = 'round';
+      ctx.strokeStyle = 'rgba(9, 3, 15, 0.82)';
+      ctx.lineWidth = 1.6;
+
+      if (!isReflection) {
+        const contactSh = ctx.createRadialGradient(0, 68, 4, 0, 68, 36);
+        contactSh.addColorStop(0, 'rgba(5, 2, 10, 0.58)');
+        contactSh.addColorStop(1, 'rgba(5, 2, 10, 0)');
+        ctx.fillStyle = contactSh;
+        ctx.beginPath();
+        ctx.ellipse(0, 68, 36, 8, 0, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      const hairWave = Math.sin(groove - 0.6) * 5;
+      const hairGrad = ctx.createLinearGradient(-22, -62, 22, 24);
+      hairGrad.addColorStop(0, '#FFFDF9');
+      hairGrad.addColorStop(0.16, member.hairHi);
+      hairGrad.addColorStop(0.55, member.hair);
+      hairGrad.addColorStop(1, '#08030A');
+      ctx.fillStyle = hairGrad;
+      ctx.beginPath();
+      ctx.roundRect(-16 + hairWave * 0.4, -56, 32, 74, 12);
+      ctx.fill();
+      ctx.stroke();
+
+      if (member.id === 'daniela') {
+        for (let wy = -48; wy <= 16; wy += 10) {
+          const wv = Math.sin(wy * 0.25) * 2.2 + hairWave * 0.4;
+          const curlG = ctx.createRadialGradient(-18 + wv, wy - 2, 1, -16 + wv, wy, 6);
+          curlG.addColorStop(0, member.hairHi);
+          curlG.addColorStop(0.65, member.hair);
+          curlG.addColorStop(1, '#0A0406');
+          ctx.fillStyle = curlG;
+          ctx.beginPath();
+          ctx.arc(-16 + wv, wy, 5.5, 0, Math.PI * 2);
+          ctx.arc(16 - wv, wy, 5.5, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.stroke();
+        }
+      } else if (member.id === 'megan') {
+        for (let ty = -18; ty <= 44; ty += 8) {
+          const beadG = ctx.createRadialGradient(14.8 + hairWave * 0.4, ty - 1.2, 0.5, 16 + hairWave * 0.4, ty, 4);
+          beadG.addColorStop(0, '#FFFFFF');
+          beadG.addColorStop(0.45, ty % 16 === 0 ? '#F9A8D4' : '#EC4899');
+          beadG.addColorStop(1, '#831843');
+          ctx.fillStyle = beadG;
+          ctx.beginPath();
+          ctx.arc(16 + hairWave * 0.4, ty, 3.6, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.stroke();
+        }
+      }
+
+      // Pierna izquierda articulada
+      ctx.save();
+      ctx.translate(-7.5, 18);
+      ctx.rotate(thighL);
+      const legLG = ctx.createLinearGradient(-4.5, 0, 4.5, 0);
+      legLG.addColorStop(0, member.skinHi);
+      legLG.addColorStop(0.65, member.skin);
+      legLG.addColorStop(1, member.skinShade);
+      ctx.fillStyle = legLG;
+      ctx.beginPath();
+      ctx.roundRect(-4.2, -2, 8.4, 26, 4);
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.translate(0, 23);
+      ctx.rotate(kneeL);
+      if (member.id === 'daniela') {
+        ctx.fillStyle = '#A7F3D0';
+        ctx.fillRect(-4, -1, 8, 12);
+        const ruffles = ['#E9D5FF', '#DBEAFE', '#FEF08A', '#FBCFE8'];
+        for (let r = 0; r < 4; r++) {
+          ctx.fillStyle = ruffles[r];
+          ctx.beginPath();
+          ctx.roundRect(-6.2, 10 + r * 5.4, 12.4, 5.8, 2.5);
+          ctx.fill();
+          ctx.stroke();
+        }
+      } else if (member.id === 'sophia') {
+        ctx.fillStyle = '#9CA3AF';
+        for (let seg = 0; seg < 3; seg++) {
+          ctx.beginPath();
+          ctx.roundRect(-6.2, -1 + seg * 10, 12.4, 10.2, 3.5);
+          ctx.fill();
+          ctx.stroke();
+        }
+      } else {
+        ctx.fillStyle = member.shoeColor;
+        ctx.beginPath();
+        ctx.roundRect(-4.8, -2, 9.6, 34, 4);
+        ctx.fill();
+        ctx.stroke();
+      }
+      ctx.restore();
+
+      // Pierna derecha articulada
+      ctx.save();
+      ctx.translate(7.5, 18);
+      ctx.rotate(thighR);
+      const legRG = ctx.createLinearGradient(-4.5, 0, 4.5, 0);
+      legRG.addColorStop(0, member.skinHi);
+      legRG.addColorStop(0.65, member.skin);
+      legRG.addColorStop(1, member.skinShade);
+      ctx.fillStyle = legRG;
+      ctx.beginPath();
+      ctx.roundRect(-4.2, -2, 8.4, 26, 4);
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.translate(0, 23);
+      ctx.rotate(kneeR);
+      if (member.id === 'daniela') {
+        ctx.fillStyle = '#A7F3D0';
+        ctx.fillRect(-4, -1, 8, 12);
+        const ruffles = ['#E9D5FF', '#DBEAFE', '#FEF08A', '#FBCFE8'];
+        for (let r = 0; r < 4; r++) {
+          ctx.fillStyle = ruffles[r];
+          ctx.beginPath();
+          ctx.roundRect(-6.2, 10 + r * 5.4, 12.4, 5.8, 2.5);
+          ctx.fill();
+          ctx.stroke();
+        }
+      } else if (member.id === 'sophia') {
+        ctx.fillStyle = '#9CA3AF';
+        for (let seg = 0; seg < 3; seg++) {
+          ctx.beginPath();
+          ctx.roundRect(-6.2, -1 + seg * 10, 12.4, 10.2, 3.5);
+          ctx.fill();
+          ctx.stroke();
+        }
+      } else {
+        ctx.fillStyle = member.shoeColor;
+        ctx.beginPath();
+        ctx.roundRect(-4.8, -2, 9.6, 34, 4);
+        ctx.fill();
+        ctx.stroke();
+      }
+      ctx.restore();
+
+      // Torso estilizado adolescente articulado
+      ctx.save();
+      ctx.translate(0, 14);
+      ctx.rotate(torsoTilt);
+      ctx.translate(0, -14);
+
+      ctx.fillStyle = member.skirtColor;
+      ctx.beginPath();
+      ctx.moveTo(-13, 5);
+      ctx.lineTo(13, 5);
+      ctx.lineTo(19, 23);
+      ctx.quadraticCurveTo(0, 26, -19, 23);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+
+      const topGrad = ctx.createLinearGradient(-15, -28, 15, 6);
+      topGrad.addColorStop(0, '#FFFDF9');
+      topGrad.addColorStop(0.22, member.topColor);
+      topGrad.addColorStop(1, '#3B0764');
+      ctx.fillStyle = topGrad;
+      ctx.beginPath();
+      ctx.moveTo(-14.5, -28);
+      ctx.lineTo(14.5, -28);
+      ctx.lineTo(11.5, 6);
+      ctx.lineTo(-11.5, 6);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+
+      if (member.id === 'daniela') {
+        ctx.fillStyle = '#FFFFFF';
+        ctx.fillRect(-12, -12, 24, 17);
+        ctx.strokeRect(-12, -12, 24, 17);
+      } else if (member.id === 'megan') {
+        ctx.fillStyle = '#1E1B26';
+        ctx.fillRect(-12, 1, 24, 5);
+      } else if (member.id === 'sophia') {
+        ctx.fillStyle = '#FFFFFF';
+        ctx.beginPath();
+        ctx.moveTo(-5.5, -27);
+        ctx.lineTo(5.5, -27);
+        ctx.lineTo(3, -15);
+        ctx.lineTo(-3, -15);
+        ctx.closePath();
+        ctx.fill();
+        ctx.fillStyle = '#EC4899';
+        ctx.beginPath();
+        ctx.arc(0, -30, 2.6, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      // Brazo izquierdo
+      ctx.save();
+      ctx.translate(-15, -25);
+      ctx.rotate(shL);
+      ctx.fillStyle = member.id === 'megan' ? '#FFFFFF' : member.skin;
+      ctx.beginPath();
+      ctx.roundRect(-3.6, -2, 7.2, 14, 3.5);
+      ctx.fill();
+      ctx.stroke();
+      ctx.translate(0, 12);
+      ctx.rotate(elL);
+      ctx.fillStyle = (member.id === 'daniela' || member.id === 'lara') ? '#FFFFFF' : member.skin;
+      ctx.beginPath();
+      ctx.roundRect(-3.3, -1, 6.6, 14, 3.5);
+      ctx.fill();
+      ctx.stroke();
+      ctx.restore();
+
+      // Brazo derecho
+      ctx.save();
+      ctx.translate(15, -25);
+      ctx.rotate(shR);
+      ctx.fillStyle = member.id === 'megan' ? '#FFFFFF' : member.skin;
+      ctx.beginPath();
+      ctx.roundRect(-3.6, -2, 7.2, 14, 3.5);
+      ctx.fill();
+      ctx.stroke();
+      ctx.translate(0, 12);
+      ctx.rotate(elR);
+      ctx.fillStyle = (member.id === 'daniela' || member.id === 'lara') ? '#FFFFFF' : member.skin;
+      ctx.beginPath();
+      ctx.roundRect(-3.3, -1, 6.6, 14, 3.5);
+      ctx.fill();
+      ctx.stroke();
+      ctx.restore();
+
+      // Cabeza y rostro adolescente proporcionado
+      ctx.save();
+      ctx.translate(0, -30);
+      ctx.rotate(headTilt);
+
+      const faceGrad = ctx.createRadialGradient(-3, -21, 1.5, 0, -17, 13);
+      faceGrad.addColorStop(0, '#FFFDF9');
+      faceGrad.addColorStop(0.3, member.skinHi);
+      faceGrad.addColorStop(0.75, member.skin);
+      faceGrad.addColorStop(1, member.skinShade);
+      ctx.fillStyle = faceGrad;
+      ctx.beginPath();
+      ctx.moveTo(-10.5, -23);
+      ctx.quadraticCurveTo(-11, -11, 0, -5.5);
+      ctx.quadraticCurveTo(11, -11, 10.5, -23);
+      ctx.quadraticCurveTo(10, -28, 0, -28);
+      ctx.quadraticCurveTo(-10, -28, -10.5, -23);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+
+      for (const side of [-1, 1]) {
+        const ex = side * 4.8;
+        const ey = -17.5;
+        ctx.fillStyle = '#FFFFFF';
+        ctx.beginPath();
+        ctx.ellipse(ex, ey, 2.7, 2.3, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+
+        ctx.fillStyle = '#3E1F0F';
+        ctx.beginPath();
+        ctx.arc(ex + side * 0.25, ey, 1.55, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.fillStyle = '#FFFFFF';
+        ctx.beginPath();
+        ctx.arc(ex - 0.65, ey - 0.8, 0.75, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      ctx.fillStyle = '#DB2777';
+      ctx.beginPath();
+      ctx.ellipse(0, -9.8, 3.6, 1.9, 0, 0, Math.PI * 2);
+      ctx.fill();
+
+      if (member.hairType === 'catcap') {
+        ctx.fillStyle = '#F9A8D4';
+        ctx.beginPath();
+        ctx.arc(0, -22, 11.5, Math.PI, 0);
+        ctx.fill();
+        ctx.stroke();
+        ctx.beginPath();
+        ctx.moveTo(-9, -28); ctx.lineTo(-7, -37); ctx.lineTo(-2.5, -30);
+        ctx.moveTo(9, -28);  ctx.lineTo(7, -37);  ctx.lineTo(2.5, -30);
+        ctx.fill();
+        ctx.stroke();
+        ctx.fillStyle = '#DB2777';
+        ctx.beginPath();
+        ctx.ellipse(0, -22, 15.5, 3.0, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+      } else if (member.hairType === 'crown') {
+        ctx.fillStyle = '#F9A8D4';
+        ctx.beginPath();
+        ctx.roundRect(-11, -27, 22, 5, 2.5);
+        ctx.fill();
+        ctx.stroke();
+        ctx.fillStyle = '#FEF08A';
+        for (let sx = -8; sx <= 8; sx += 4) {
+          ctx.beginPath();
+          ctx.moveTo(sx - 1.8, -27);
+          ctx.lineTo(sx, -34);
+          ctx.lineTo(sx + 1.8, -27);
+          ctx.closePath();
+          ctx.fill();
+          ctx.stroke();
+        }
+      } else if (member.hairType === 'beret') {
+        ctx.fillStyle = '#F472B6';
+        ctx.beginPath();
+        ctx.ellipse(2, -28, 13, 5.0, 0.14, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+      } else {
+        ctx.fillStyle = member.hair;
+        ctx.beginPath();
+        ctx.arc(0, -22, 11.2, Math.PI * 1.04, Math.PI * 1.96);
+        ctx.fill();
+        ctx.stroke();
+      }
+
+      ctx.restore();
+      ctx.restore();
+      ctx.restore();
+    }
+
+    function drawArrowShape(ctx, x, y, size, angle, fill = true) {
+      ctx.save();
+      ctx.translate(x, y);
+      ctx.rotate(angle);
+      ctx.beginPath();
+      ctx.moveTo(0, -size * 0.72);
+      ctx.lineTo(size * 0.65, -size * 0.05);
+      ctx.lineTo(size * 0.26, -size * 0.05);
+      ctx.lineTo(size * 0.26, size * 0.68);
+      ctx.lineTo(-size * 0.26, size * 0.68);
+      ctx.lineTo(-size * 0.26, -size * 0.05);
+      ctx.lineTo(-size * 0.65, -size * 0.05);
+      ctx.closePath();
+      if (fill) ctx.fill();
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    function drawArcadeLane(ctx) {
+      const laneW = Math.min(340, W * 0.44);
+      const laneX = W < 620 ? (W - laneW) * 0.5 : W - laneW - Math.max(24, W * 0.04);
+      const receptorY = Math.max(76, H * 0.14);
+      const bottomY = H - Math.max(42, H * 0.09);
+      const colW = laneW / 4;
+
+      ctx.save();
+      ctx.fillStyle = 'rgba(9, 4, 18, 0.74)';
+      ctx.strokeStyle = 'rgba(82, 230, 25, 0.6)';
+      ctx.lineWidth = 2.5;
+      ctx.beginPath();
+      ctx.roundRect(laneX, receptorY - 32, laneW, bottomY - receptorY + 42, 16);
+      ctx.fill();
+      ctx.stroke();
+
+      for (let c = 0; c < 4; c++) {
+        const cx = laneX + c * colW;
+        if (c > 0) {
+          ctx.strokeStyle = 'rgba(255, 255, 255, 0.12)';
+          ctx.lineWidth = 1.5;
+          ctx.beginPath();
+          ctx.moveTo(cx, receptorY - 24);
+          ctx.lineTo(cx, bottomY);
+          ctx.stroke();
+        }
+
+        const flash = receptorFlash[c] || 0;
+        const rx = cx + colW * 0.5;
+        if (flash > 0) {
+          ctx.fillStyle = `rgba(82, 230, 25, ${flash * 0.35})`;
+          ctx.fillRect(cx + 2, receptorY - 24, colW - 4, bottomY - receptorY + 24);
+        }
+
+        const dir = DIRS[c];
+        ctx.save();
+        ctx.translate(rx, receptorY);
+        ctx.scale(1 + flash * 0.15, 1 + flash * 0.15);
+        ctx.strokeStyle = dir.color;
+        ctx.fillStyle = flash > 0 ? dir.color : 'rgba(255, 255, 255, 0.12)';
+        ctx.lineWidth = 3;
+        drawArrowShape(ctx, 0, 0, 20, dir.angle, true);
+        ctx.restore();
+      }
+
+      for (const n of notes) {
+        const dir = DIRS[n.dirIdx];
+        const nx = laneX + n.dirIdx * colW + colW * 0.5;
+        ctx.save();
+        ctx.translate(nx, n.y);
+        ctx.fillStyle = dir.color;
+        ctx.strokeStyle = '#FFFFFF';
+        ctx.lineWidth = 2.2;
+        drawArrowShape(ctx, 0, 0, 19, dir.angle, true);
+        ctx.restore();
+      }
+
+      for (const fx of effects) {
+        ctx.save();
+        ctx.globalAlpha = Math.max(0, fx.life);
+        ctx.font = '800 16px Fredoka, sans-serif';
+        ctx.textAlign = 'center';
+        ctx.lineWidth = 4;
+        ctx.strokeStyle = '#09030F';
+        ctx.strokeText(fx.text, fx.x, fx.y);
+        ctx.fillStyle = fx.color;
+        ctx.fillText(fx.text, fx.x, fx.y);
+        ctx.restore();
+      }
+
+      ctx.restore();
+    }
+
+    function renderStage(ctx) {
+      if (!ctx) return;
+      ctx.clearRect(0, 0, W, H);
+      const member = KATSEYE_MEMBERS[selectedMemberIdx] || KATSEYE_MEMBERS[0];
+      drawXboxStageBackdrop(ctx, member);
+
+      const dancerX = W < 620 ? W * 0.5 : Math.min(W * 0.28, 280);
+      const dancerY = H * 0.74;
+      const dancerScale = Math.min(1.55, Math.max(1.05, H / 430));
+
+      drawArticulatedDancerXbox(ctx, member, dancerX, dancerY, dancerScale, true);
+      drawArticulatedDancerXbox(ctx, member, dancerX, dancerY, dancerScale, false);
+      drawArcadeLane(ctx);
+    }
+
+    function resize() {
+      if (!danceCanvas) return;
+      const rect = danceStage.getBoundingClientRect ? danceStage.getBoundingClientRect() : { width: window.innerWidth, height: window.innerHeight };
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      W = Math.max(320, rect.width || window.innerWidth);
+      H = Math.max(280, rect.height || window.innerHeight);
+      danceCanvas.width = Math.round(W * dpr);
+      danceCanvas.height = Math.round(H * dpr);
+      if (ctx) ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    }
+
+    function startDanceRound() {
+      const selectModal = document.getElementById('select-modal');
+      const summaryModal = document.getElementById('summary-modal');
+      if (selectModal) selectModal.classList.add('hidden');
+      if (summaryModal) summaryModal.classList.add('hidden');
+
+      score = 0;
+      combo = 0;
+      maxCombo = 0;
+      hitsCount = 0;
+      missesCount = 0;
+      roundElapsed = 0;
+      spawnTimer = 0.35;
+      notes = [];
+      effects = [];
+      receptorFlash = [0, 0, 0, 0];
+      dancePulse = 0.6;
+      gameState = 'PLAYING';
+      const pauseBtn = document.getElementById('pause-btn');
+      if (pauseBtn) pauseBtn.textContent = '⏸ PAUSA';
+      syncHUD();
+      playBeatSound(587.33, 'triangle', 0.16, 0.1);
+    }
+
+    function handleArrowInput(dirIdx) {
+      if (dirIdx < 0 || dirIdx > 3) return;
+      lastDanceDir = dirIdx;
+      dancePulse = 1.0;
+      receptorFlash[dirIdx] = 1.0;
+
+      const padBtn = document.querySelector(`[data-dir="${DIRS[dirIdx].key}"]`);
+      if (padBtn) {
+        padBtn.classList.add('pressed');
+        setTimeout(() => padBtn.classList.remove('pressed'), 120);
+      }
+
+      if (gameState !== 'PLAYING') {
+        playBeatSound([440, 493.88, 523.25, 587.33][dirIdx], 'sine', 0.1, 0.06);
+        return;
+      }
+
+      const receptorY = Math.max(76, H * 0.14);
+      const cfg = DIFFICULTIES[selectedDiffKey] || DIFFICULTIES.normal;
+      let bestIdx = -1;
+      let bestDist = Infinity;
+
+      for (let i = 0; i < notes.length; i++) {
+        const n = notes[i];
+        if (n.dirIdx === dirIdx && !n.hit && !n.missed) {
+          const dist = Math.abs(n.y - receptorY);
+          if (dist <= cfg.hitWindow && dist < bestDist) {
+            bestDist = dist;
+            bestIdx = i;
+          }
+        }
+      }
+
+      const laneW = Math.min(340, W * 0.44);
+      const laneX = W < 620 ? (W - laneW) * 0.5 : W - laneW - Math.max(24, W * 0.04);
+      const fxX = laneX + dirIdx * (laneW / 4) + (laneW / 8);
+
+      if (bestIdx !== -1) {
+        notes[bestIdx].hit = true;
+        notes.splice(bestIdx, 1);
+        combo += 1;
+        hitsCount += 1;
+        if (combo > maxCombo) maxCombo = combo;
+
+        const isPerfect = bestDist <= cfg.hitWindow * 0.42;
+        const pts = (isPerfect ? 150 : 100) + Math.min(combo * 10, 150);
+        score += pts;
+        playBeatSound(isPerfect ? 880 : 659.25, 'triangle', 0.12, 0.09);
+        effects.push({
+          x: fxX,
+          y: receptorY - 12,
+          text: isPerfect ? `PERFECT +${pts}` : `GREAT +${pts}`,
+          color: isPerfect ? '#52E619' : '#FACC15',
+          life: 1.0
+        });
+        syncHUD();
+      } else {
+        playBeatSound(240, 'sawtooth', 0.08, 0.04);
+      }
+    }
+
+    function updateRhythmGameplay(dt) {
+      roundElapsed += dt;
+      if (roundElapsed >= ROUND_DURATION) {
+        gameState = 'FINISHED';
+        syncHUD();
+        const summaryModal = document.getElementById('summary-modal');
+        if (summaryModal) summaryModal.classList.remove('hidden');
+        return;
+      }
+
+      const cfg = DIFFICULTIES[selectedDiffKey] || DIFFICULTIES.normal;
+      spawnTimer -= dt * speedMultiplier;
+      if (spawnTimer <= 0) {
+        spawnTimer = cfg.spawnInterval;
+        notes.push({
+          dirIdx: Math.floor(Math.random() * 4),
+          y: H - 45,
+          speed: cfg.noteSpeed * speedMultiplier,
+          hit: false,
+          missed: false
+        });
+      }
+
+      const receptorY = Math.max(76, H * 0.14);
+      const laneW = Math.min(340, W * 0.44);
+      const laneX = W < 620 ? (W - laneW) * 0.5 : W - laneW - Math.max(24, W * 0.04);
+
+      for (let i = notes.length - 1; i >= 0; i--) {
+        const n = notes[i];
+        n.y -= n.speed * dt;
+        if (n.y < receptorY - cfg.hitWindow) {
+          missesCount += 1;
+          combo = 0;
+          effects.push({
+            x: laneX + n.dirIdx * (laneW / 4) + (laneW / 8),
+            y: receptorY,
+            text: 'MISS',
+            color: '#F43F5E',
+            life: 1.0
+          });
+          notes.splice(i, 1);
+          syncHUD();
+        }
+      }
+    }
+
+    function loop(ts) {
+      if (!lastFrameTime) lastFrameTime = ts;
+      const dt = Math.min((ts - lastFrameTime) / 1000, 0.05);
+      lastFrameTime = ts;
+
+      try {
+        if (gameState !== 'PAUSED') {
+          worldTime += dt;
+          if (dancePulse > 0) dancePulse = Math.max(0, dancePulse - dt * 3.5);
+          for (let i = 0; i < receptorFlash.length; i++) {
+            if (receptorFlash[i] > 0) receptorFlash[i] = Math.max(0, receptorFlash[i] - dt * 4.5);
+          }
+
+          if (gameState === 'PLAYING') {
+            updateRhythmGameplay(dt);
+          } else {
+            if (notes.length === 0 && Math.random() < 0.04) {
+              notes.push({
+                dirIdx: Math.floor(Math.random() * 4),
+                y: H - 45,
+                speed: 145,
+                hit: false,
+                missed: false,
+                demo: true
+              });
+            }
+            const targetY = Math.max(76, H * 0.14);
+            for (let i = notes.length - 1; i >= 0; i--) {
+              notes[i].y -= notes[i].speed * dt;
+              if (notes[i].y < targetY - 20) notes.splice(i, 1);
+            }
+          }
+
+          for (let i = effects.length - 1; i >= 0; i--) {
+            effects[i].y -= 36 * dt;
+            effects[i].life -= dt * 1.4;
+            if (effects[i].life <= 0) effects.splice(i, 1);
+          }
+        }
+
+        renderStage(ctx);
+      } catch (err) {
+        console.error('Error en Katseye Xbox Dance Stage:', err);
+      }
+
+      requestAnimationFrame(loop);
+    }
+
+    window.addEventListener('resize', resize);
+
+    function initXboxDanceStage() {
+      try {
+        resize();
+        buildMemberCards();
+
+        document.querySelectorAll('.level-opt').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            const diff = btn.dataset.diff;
+            if (diff && DIFFICULTIES[diff]) {
+              selectedDiffKey = diff;
+              document.querySelectorAll('.level-opt').forEach((el) => {
+                el.classList.toggle('active', el.dataset.diff === diff);
+              });
+              syncHUD();
+            }
+          });
+        });
+
+        const speedBtn = document.getElementById('speed-btn');
+        if (speedBtn) {
+          speedBtn.addEventListener('click', () => {
+            speedMultiplier = speedMultiplier === 1 ? 1.35 : 1;
+            speedBtn.textContent = speedMultiplier > 1 ? '⚡ VELOCIDAD: TURBO (1.35x)' : '⚡ VELOCIDAD: NORMAL (1x)';
+          });
+        }
+
+        const startBtn = document.getElementById('start-dance-btn');
+        if (startBtn) startBtn.addEventListener('click', startDanceRound);
+
+        const replayBtn = document.getElementById('replay-dance-btn');
+        if (replayBtn) replayBtn.addEventListener('click', startDanceRound);
+
+        const changeBtn = document.getElementById('change-member-btn');
+        if (changeBtn) {
+          changeBtn.addEventListener('click', () => {
+            gameState = 'SELECT';
+            const summaryModal = document.getElementById('summary-modal');
+            const selectModal = document.getElementById('select-modal');
+            if (summaryModal) summaryModal.classList.add('hidden');
+            if (selectModal) selectModal.classList.remove('hidden');
+            syncHUD();
+          });
+        }
+
+        const pauseBtn = document.getElementById('pause-btn');
+        if (pauseBtn) {
+          pauseBtn.addEventListener('click', () => {
+            if (gameState === 'PLAYING') {
+              gameState = 'PAUSED';
+              pauseBtn.textContent = '▶ REANUDAR';
+            } else if (gameState === 'PAUSED') {
+              gameState = 'PLAYING';
+              pauseBtn.textContent = '⏸ PAUSA';
+              lastFrameTime = 0;
+            }
+          });
+        }
+
+        const muteBtn = document.getElementById('mute-btn');
+        if (muteBtn) {
+          muteBtn.addEventListener('click', () => {
+            muted = !muted;
+            muteBtn.textContent = muted ? '🔇 MUDO' : '🔊 SONIDO';
+          });
+        }
+
+        const keyMap = {
+          ArrowLeft: 0, KeyA: 0,
+          ArrowDown: 1, KeyS: 1,
+          ArrowUp: 2, KeyW: 2,
+          ArrowRight: 3, KeyD: 3
+        };
+        window.addEventListener('keydown', (e) => {
+          if (keyMap[e.code] !== undefined) {
+            e.preventDefault();
+            if (!e.repeat) handleArrowInput(keyMap[e.code]);
+          } else if (e.code === 'Space' || e.code === 'Enter') {
+            if (gameState === 'SELECT' || gameState === 'FINISHED') {
+              e.preventDefault();
+              startDanceRound();
+            }
+          }
+        });
+
+        document.querySelectorAll('[data-dir]').forEach((pad) => {
+          const dirMap = { left: 0, down: 1, up: 2, right: 3 };
+          const idx = dirMap[pad.dataset.dir];
+          if (idx !== undefined) {
+            pad.addEventListener('pointerdown', (e) => {
+              e.preventDefault();
+              handleArrowInput(idx);
+            });
+          }
+        });
+
+        syncHUD();
+        renderStage(ctx);
+        requestAnimationFrame(loop);
+      } catch (err) {
+        console.error('Error al iniciar Katseye Xbox Dance Stage:', err);
+      }
+    }
+
+    if (document.readyState === 'complete' || document.readyState === 'interactive') {
+      initXboxDanceStage();
+    } else {
+      window.addEventListener('DOMContentLoaded', initXboxDanceStage);
+    }
+  </script>
+</body>
+</html>

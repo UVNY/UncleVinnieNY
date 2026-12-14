@@ -1,0 +1,2390 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Uncle Vinnie II: Brooklyn Street Run (1985 Arcade Edition)</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --crimson: #8C1D18;
+      --crimson-bright: #C82820;
+      --cream: #F5E6D3;
+      --cream-dark: #DEC6A8;
+      --gold: #F5B82E;
+      --dark-bg: #12090C;
+      --arcade-black: #1B0D0E;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      user-select: none;
+      -webkit-user-select: none;
+      touch-action: none;
+    }
+
+    html, body {
+      width: 100%;
+      height: 100%;
+      background-color: var(--dark-bg);
+      font-family: 'Press Start 2P', monospace;
+      overflow: hidden;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      color: var(--cream);
+    }
+
+    #arcade-cabinet {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      max-width: 1024px;
+      max-height: 100vh;
+      background: #1A1423;
+      border-left: 4px solid var(--crimson);
+      border-right: 4px solid var(--crimson);
+      box-shadow: 0 0 60px rgba(0, 0, 0, 0.95), inset 0 0 30px rgba(0, 0, 0, 0.8);
+      overflow: hidden;
+    }
+
+    canvas#gameCanvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      image-rendering: pixelated;
+    }
+
+    /* Superposición CRT Scanlines sutiles */
+    #crt-overlay {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      z-index: 15;
+      background: linear-gradient(
+        rgba(18, 16, 16, 0) 50%,
+        rgba(0, 0, 0, 0.24) 50%
+      ), linear-gradient(
+        90deg,
+        rgba(255, 0, 0, 0.03),
+        rgba(0, 255, 0, 0.01),
+        rgba(0, 0, 255, 0.03)
+      );
+      background-size: 100% 4px, 6px 100%;
+      box-shadow: inset 0 0 55px rgba(0, 0, 0, 0.55);
+      transition: opacity 0.2s ease;
+    }
+
+    #crt-overlay.off {
+      opacity: 0;
+    }
+
+    /* HUD Superior estilo Arcade 80s */
+    #hud {
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 100%;
+      padding: 10px 14px;
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 8px;
+      z-index: 12;
+      pointer-events: none;
+    }
+
+    .hud-box {
+      background: rgba(27, 13, 14, 0.88);
+      border: 3px solid var(--cream);
+      box-shadow: 0 4px 0 var(--crimson);
+      padding: 7px 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+
+    .hud-title {
+      font-size: 0.58rem;
+      color: var(--gold);
+      letter-spacing: 0.5px;
+    }
+
+    .hud-num {
+      font-size: 0.95rem;
+      color: var(--cream);
+    }
+
+    #lives-row {
+      display: flex;
+      gap: 6px;
+      align-items: center;
+      height: 20px;
+    }
+
+    /* Checklist de ingredientes de Pizza Napoletana */
+    #ingredients-hud {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      background: rgba(27, 13, 14, 0.9);
+      border: 3px solid var(--gold);
+      box-shadow: 0 4px 0 var(--crimson);
+      padding: 6px 10px;
+      gap: 5px;
+    }
+
+    #ing-slots {
+      display: flex;
+      gap: 6px;
+      align-items: center;
+    }
+
+    .ing-slot {
+      width: 26px;
+      height: 26px;
+      border: 2px solid #5B463E;
+      background: rgba(0, 0, 0, 0.55);
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      position: relative;
+      opacity: 0.42;
+      transition: transform 0.15s ease, opacity 0.15s ease;
+    }
+
+    .ing-slot.collected {
+      opacity: 1;
+      border-color: var(--gold);
+      background: rgba(140, 29, 24, 0.65);
+      transform: scale(1.08);
+    }
+
+    .hud-controls {
+      display: flex;
+      gap: 6px;
+      pointer-events: auto;
+    }
+
+    .icon-btn {
+      background: var(--arcade-black);
+      border: 3px solid var(--cream);
+      box-shadow: 0 4px 0 var(--crimson);
+      color: var(--cream);
+      font-family: 'Press Start 2P', monospace;
+      font-size: 0.6rem;
+      padding: 8px 9px;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .icon-btn:active {
+      transform: translateY(3px);
+      box-shadow: 0 1px 0 var(--crimson);
+    }
+
+    /* Pantallas de Inicio y Game Over */
+    .screen-overlay {
+      position: absolute;
+      inset: 0;
+      background: rgba(18, 9, 12, 0.86);
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      padding: 14px;
+      z-index: 25;
+      overflow-y: auto;
+    }
+
+    .screen-overlay.hidden {
+      display: none;
+    }
+
+    .arcade-panel {
+      background: var(--cream);
+      color: var(--arcade-black);
+      border: 5px solid var(--crimson);
+      outline: 4px solid var(--gold);
+      box-shadow: 0 10px 0 #000, 0 20px 50px rgba(0, 0, 0, 0.9);
+      max-width: 560px;
+      width: 100%;
+      padding: 18px 20px;
+      text-align: center;
+      position: relative;
+    }
+
+    .stage-badge {
+      display: inline-block;
+      background: var(--crimson);
+      color: var(--gold);
+      font-size: 0.6rem;
+      padding: 5px 10px;
+      border: 2px solid var(--arcade-black);
+      margin-bottom: 8px;
+      letter-spacing: 1px;
+    }
+
+    #emblem-canvas {
+      width: 176px;
+      height: 176px;
+      margin: 0 auto 6px auto;
+      display: block;
+    }
+
+    .game-subtitle {
+      font-size: 0.95rem;
+      color: var(--crimson);
+      text-shadow: 2px 2px 0 var(--gold);
+      margin-bottom: 10px;
+      line-height: 1.35;
+    }
+
+    .legend-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      background: var(--cream-dark);
+      border: 3px solid var(--arcade-black);
+      padding: 10px;
+      margin-bottom: 12px;
+      text-align: left;
+      font-size: 0.56rem;
+      line-height: 1.55;
+    }
+
+    .legend-col h4 {
+      color: var(--crimson);
+      margin-bottom: 4px;
+      font-size: 0.6rem;
+      border-bottom: 2px solid var(--crimson);
+      padding-bottom: 2px;
+    }
+
+    .controls-bar {
+      font-size: 0.56rem;
+      color: #3D1A16;
+      margin-bottom: 14px;
+      line-height: 1.6;
+    }
+
+    .btn-arcade {
+      background: var(--crimson);
+      color: var(--cream);
+      border: 4px solid var(--arcade-black);
+      box-shadow: 0 6px 0 var(--arcade-black);
+      font-family: 'Press Start 2P', monospace;
+      font-size: 0.88rem;
+      padding: 14px 20px;
+      width: 100%;
+      cursor: pointer;
+      text-transform: uppercase;
+      animation: blinkText 1.2s infinite;
+    }
+
+    .btn-arcade:hover {
+      background: var(--crimson-bright);
+    }
+
+    .btn-arcade:active {
+      transform: translateY(4px);
+      box-shadow: 0 2px 0 var(--arcade-black);
+    }
+
+    @keyframes blinkText {
+      0%, 100% { color: var(--cream); }
+      50% { color: var(--gold); }
+    }
+
+    .hi-score-footer {
+      margin-top: 10px;
+      font-size: 0.62rem;
+      color: var(--crimson);
+    }
+
+    /* Game Over Breakdown */
+    .go-heading {
+      font-size: 1.35rem;
+      color: var(--crimson);
+      text-shadow: 3px 3px 0 var(--arcade-black);
+      margin-bottom: 6px;
+    }
+
+    .go-score-box {
+      background: var(--arcade-black);
+      color: var(--gold);
+      border: 4px solid var(--crimson);
+      padding: 12px;
+      margin: 10px 0;
+    }
+
+    .go-score-big {
+      font-size: 1.5rem;
+      color: var(--cream);
+      margin-top: 6px;
+    }
+
+    .stats-breakdown {
+      background: var(--cream-dark);
+      border: 3px solid var(--arcade-black);
+      padding: 10px;
+      margin-bottom: 14px;
+      font-size: 0.58rem;
+      line-height: 1.8;
+      text-align: left;
+    }
+
+    .stat-row {
+      display: flex;
+      justify-content: space-between;
+      border-bottom: 1px dashed rgba(27, 13, 14, 0.35);
+      padding: 2px 0;
+    }
+
+    .stat-row:last-child {
+      border-bottom: none;
+    }
+
+    /* Controles Táctiles en Pantalla para Móvil / Tablet */
+    #touch-controls {
+      position: absolute;
+      bottom: 14px;
+      left: 14px;
+      right: 14px;
+      display: none;
+      justify-content: space-between;
+      align-items: flex-end;
+      z-index: 18;
+      pointer-events: none;
+    }
+
+    .touch-cluster {
+      display: flex;
+      gap: 10px;
+      pointer-events: auto;
+    }
+
+    .touch-btn {
+      width: 58px;
+      height: 58px;
+      background: rgba(27, 13, 14, 0.78);
+      border: 3px solid var(--cream);
+      box-shadow: 0 4px 0 var(--crimson);
+      color: var(--gold);
+      font-family: 'Press Start 2P', monospace;
+      font-size: 0.85rem;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      border-radius: 6px;
+    }
+
+    .touch-btn.jump-btn {
+      width: 78px;
+      background: rgba(140, 29, 24, 0.88);
+      color: var(--cream);
+      font-size: 0.65rem;
+    }
+
+    .touch-btn:active, .touch-btn.pressed {
+      transform: translateY(3px);
+      background: var(--crimson);
+    }
+
+    @media (pointer: coarse), (max-width: 768px) {
+      #touch-controls {
+        display: flex;
+      }
+      .hud-num { font-size: 0.78rem; }
+      .hud-title { font-size: 0.5rem; }
+      .ing-slot { width: 22px; height: 22px; }
+      #emblem-canvas { width: 136px; height: 136px; }
+      .legend-grid { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+  <div id="arcade-cabinet">
+    <canvas id="gameCanvas"></canvas>
+    <div id="crt-overlay"></div>
+
+    <!-- HUD Arcade -->
+    <div id="hud">
+      <div class="hud-box">
+        <span class="hud-title">SCORE</span>
+        <span class="hud-num" id="hud-score">000000</span>
+        <div id="lives-row" aria-label="Vidas"></div>
+      </div>
+
+      <div id="ingredients-hud">
+        <span class="hud-title">PIZZA COMBO (+1000)</span>
+        <div id="ing-slots">
+          <div class="ing-slot" id="slot-tomato" title="Tomate San Marzano"></div>
+          <div class="ing-slot" id="slot-mozzarella" title="Mozzarella Fior di Latte"></div>
+          <div class="ing-slot" id="slot-basil" title="Albahaca Fresca"></div>
+          <div class="ing-slot" id="slot-pepperoni" title="Pepperoni"></div>
+          <div class="ing-slot" id="slot-oil" title="Aceite de Oliva"></div>
+        </div>
+      </div>
+
+      <div class="hud-controls">
+        <div class="hud-box" style="pointer-events:none;">
+          <span class="hud-title">HI-SCORE</span>
+          <span class="hud-num" id="hud-hiscore">000000</span>
+        </div>
+        <button class="icon-btn" id="crt-btn" title="Alternar líneas CRT">CRT</button>
+        <button class="icon-btn" id="audio-btn" title="Activar/Silenciar música 8-bit">SFX:ON</button>
+      </div>
+    </div>
+
+    <!-- Controles Táctiles -->
+    <div id="touch-controls">
+      <div class="touch-cluster">
+        <button class="touch-btn" id="btn-left">◀</button>
+        <button class="touch-btn" id="btn-right">▶</button>
+        <button class="touch-btn" id="btn-down">▼</button>
+      </div>
+      <div class="touch-cluster">
+        <button class="touch-btn jump-btn" id="btn-jump">SALTAR</button>
+      </div>
+    </div>
+
+    <!-- Pantalla de Inicio -->
+    <div id="start-screen" class="screen-overlay">
+      <div class="arcade-panel">
+        <div class="stage-badge">PART II • BROOKLYN 1985 ARCADE</div>
+        <canvas id="emblem-canvas" width="360" height="360"></canvas>
+        <h1 class="game-subtitle">BROOKLYN STREET RUN</h1>
+
+        <div class="legend-grid">
+          <div class="legend-col">
+            <h4>RECOLECTAR (+PTS)</h4>
+            <div>🍅 Tomate (+100)</div>
+            <div>🧀 Mozzarella (+150)</div>
+            <div>🌿 Albahaca (+100)</div>
+            <div>🍕 Pepperoni (+200)</div>
+            <div>🫒 Aceite Oliva (+250)</div>
+          </div>
+          <div class="legend-col">
+            <h4>ESQUIVAR / SALTAR</h4>
+            <div>🔪 Cuchillos voladores</div>
+            <div>🔥 Tachos con fuego</div>
+            <div>🐈 Gatos callejeros</div>
+            <div>🐕 Perros bravos</div>
+            <div>⭐ 5 Ingred. = +1000 & ❤️</div>
+          </div>
+        </div>
+
+        <div class="controls-bar">
+          <strong>[◀ ▶ / A D]</strong> Mover &nbsp;|&nbsp;
+          <strong>[▲ / W / ESPACIO]</strong> Doble Salto &nbsp;|&nbsp;
+          <strong>[▼ / S]</strong> Agacharse
+        </div>
+
+        <button class="btn-arcade" id="start-btn">INSERT COIN / PRESS START</button>
+        <div class="hi-score-footer">TOP BROOKLYN RECORD: <span id="start-hiscore">000000</span></div>
+      </div>
+    </div>
+
+    <!-- Pantalla de Game Over -->
+    <div id="gameover-screen" class="screen-overlay hidden">
+      <div class="arcade-panel">
+        <div class="stage-badge">GAME OVER • BROOKLYN AVE</div>
+        <h2 class="go-heading">¡MAMMA MIA!</h2>
+
+        <div class="go-score-box">
+          <div style="font-size:0.62rem;">FINAL SCORE</div>
+          <div class="go-score-big" id="go-final-score">000000</div>
+          <div id="go-new-record" style="font-size:0.58rem; color:#F5B82E; margin-top:6px; display:none;">
+            ★ NEW 1985 ARCADE HI-SCORE! ★
+          </div>
+        </div>
+
+        <div class="stats-breakdown">
+          <div class="stat-row"><span>🍅 Tomates San Marzano:</span><span id="stat-tomato">0</span></div>
+          <div class="stat-row"><span>🧀 Mozzarella Fresca:</span><span id="stat-mozzarella">0</span></div>
+          <div class="stat-row"><span>🌿 Hojas de Albahaca:</span><span id="stat-basil">0</span></div>
+          <div class="stat-row"><span>🍕 Rodajas Pepperoni:</span><span id="stat-pepperoni">0</span></div>
+          <div class="stat-row"><span>🫒 Botellas Aceite Oliva:</span><span id="stat-oil">0</span></div>
+          <div class="stat-row" style="color:#8C1D18; font-weight:bold; margin-top:4px;">
+            <span>🏆 Pizzas Napoletanas Completas:</span><span id="stat-combos">0</span>
+          </div>
+        </div>
+
+        <button class="btn-arcade" id="restart-btn">PLAY AGAIN</button>
+        <div class="hi-score-footer">HI-SCORE: <span id="go-hiscore">000000</span></div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    /**
+     * =========================================================================
+     * UNCLE VINNIE II: BROOKLYN STREET RUN (1985 RETRO ARCADE PLATFORMER)
+     * Todo autocontenido: Sintetizador Chiptune 8-bit, motor de plataformas,
+     * parallax de Brooklyn y sprites vectoriales/pixel-art de Uncle Vinnie.
+     * =========================================================================
+     */
+
+    const PALETTE = {
+      crimson: '#8C1D18',
+      crimsonBright: '#C82820',
+      cream: '#F5E6D3',
+      creamDark: '#DEC6A8',
+      gold: '#F5B82E',
+      black: '#1B0D0E',
+      skin: '#F7DFC6',
+      skyTop: '#16112B',
+      skyMid: '#371E47',
+      skyHorizon: '#A8383B',
+      bridgeSteel: '#2B233D',
+      brownstone1: '#59231E',
+      brownstone2: '#6E2D24',
+      brownstoneDark: '#381412',
+      sidewalkTop: '#9E958E',
+      sidewalkSide: '#5E5652',
+      asphalt: '#24222B',
+      yellowLine: '#E6A822'
+    };
+
+    // --- SINTETIZADOR CHIPTUNE 8-BIT (WEB AUDIO API) ---
+    class ChiptuneArcadeAudio {
+      constructor() {
+        this.ctx = null;
+        this.muted = false;
+        this.bgmInterval = null;
+        this.step = 0;
+        this.isPlayingMusic = false;
+
+        // Melodía estilo Tarantella / Arcade Italiano de los 80 (frecuencias en Hz)
+        this.leadNotes = [
+          659.25, 0, 659.25, 783.99, 880.00, 783.99, 659.25, 587.33,
+          523.25, 0, 523.25, 587.33, 659.25, 587.33, 523.25, 493.88,
+          440.00, 0, 523.25, 659.25, 880.00, 0, 783.99, 659.25,
+          587.33, 659.25, 587.33, 493.88, 440.00, 0, 440.00, 0
+        ];
+        this.bassNotes = [
+          220.00, 329.63, 220.00, 329.63, 220.00, 329.63, 220.00, 329.63,
+          174.61, 261.63, 174.61, 261.63, 196.00, 293.66, 196.00, 293.66,
+          220.00, 329.63, 220.00, 329.63, 174.61, 261.63, 174.61, 261.63,
+          164.81, 246.94, 164.81, 246.94, 220.00, 164.81, 220.00, 0
+        ];
+      }
+
+      init() {
+        if (!this.ctx) {
+          const AudioContext = window.AudioContext || window.webkitAudioContext;
+          if (AudioContext) this.ctx = new AudioContext();
+        }
+        if (this.ctx && this.ctx.state === 'suspended') {
+          this.ctx.resume();
+        }
+      }
+
+      toggleMute() {
+        this.muted = !this.muted;
+        if (this.muted) {
+          this.stopMusic();
+        } else if (gameState === 'PLAYING') {
+          this.startMusic();
+        }
+        return this.muted;
+      }
+
+      playOsc(freq, type, duration, offset = 0, vol = 0.08, slideFreq = null) {
+        if (this.muted || !freq) return;
+        this.init();
+        if (!this.ctx) return;
+
+        const now = this.ctx.currentTime + offset;
+        const osc = this.ctx.createOscillator();
+        const gain = this.ctx.createGain();
+
+        osc.type = type;
+        osc.frequency.setValueAtTime(freq, now);
+        if (slideFreq) {
+          osc.frequency.exponentialRampToValueAtTime(slideFreq, now + duration);
+        }
+
+        gain.gain.setValueAtTime(vol, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + duration);
+
+        osc.connect(gain);
+        gain.connect(this.ctx.destination);
+
+        osc.start(now);
+        osc.stop(now + duration);
+      }
+
+      startMusic() {
+        if (this.muted || this.isPlayingMusic) return;
+        this.init();
+        this.isPlayingMusic = true;
+        this.step = 0;
+
+        this.bgmInterval = setInterval(() => {
+          if (this.muted || gameState !== 'PLAYING') return;
+          const idx = this.step % this.leadNotes.length;
+          const lead = this.leadNotes[idx];
+          const bass = this.bassNotes[idx];
+
+          if (lead > 0) this.playOsc(lead, 'square', 0.13, 0, 0.042);
+          if (bass > 0) this.playOsc(bass, 'triangle', 0.14, 0, 0.065);
+
+          this.step++;
+        }, 155);
+      }
+
+      stopMusic() {
+        this.isPlayingMusic = false;
+        if (this.bgmInterval) {
+          clearInterval(this.bgmInterval);
+          this.bgmInterval = null;
+        }
+      }
+
+      playJump() {
+        this.playOsc(240, 'square', 0.16, 0, 0.09, 580);
+      }
+
+      playDoubleJump() {
+        this.playOsc(420, 'square', 0.11, 0, 0.09, 760);
+        this.playOsc(620, 'triangle', 0.14, 0.06, 0.09, 980);
+      }
+
+      playPickup() {
+        this.playOsc(587.33, 'square', 0.08, 0.00, 0.09); // D5
+        this.playOsc(880.00, 'square', 0.14, 0.07, 0.10); // A5
+      }
+
+      playComboFanfare() {
+        const notes = [523.25, 659.25, 783.99, 1046.50, 783.99, 1046.50];
+        notes.forEach((f, i) => {
+          this.playOsc(f, 'square', 0.12, i * 0.08, 0.11);
+        });
+      }
+
+      playHit() {
+        this.playOsc(190, 'sawtooth', 0.25, 0.00, 0.14, 65);
+        this.playOsc(140, 'square',   0.25, 0.05, 0.12, 55);
+      }
+
+      playGameOver() {
+        this.stopMusic();
+        const notes = [440, 415.3, 392, 369.99, 349.23, 293.66];
+        notes.forEach((f, i) => {
+          this.playOsc(f, 'sawtooth', i === notes.length - 1 ? 0.5 : 0.16, i * 0.16, 0.11);
+        });
+      }
+    }
+
+    const sfx = new ChiptuneArcadeAudio();
+
+    // --- DIBUJO DEL EMBLEMA CIRCULAR VINTAGE (UNCLE VINNIE - EST. BROOKLYN 1957) ---
+    function drawVintageEmblem(ctx, cx, cy, r) {
+      ctx.save();
+      ctx.translate(cx, cy);
+
+      ctx.beginPath();
+      ctx.arc(0, 0, r, 0, Math.PI * 2);
+      ctx.fillStyle = PALETTE.cream;
+      ctx.fill();
+
+      ctx.lineWidth = r * 0.045;
+      ctx.strokeStyle = PALETTE.crimson;
+      ctx.beginPath();
+      ctx.arc(0, 0, r * 0.94, 0, Math.PI * 2);
+      ctx.stroke();
+
+      ctx.lineWidth = r * 0.16;
+      ctx.beginPath();
+      ctx.arc(0, 0, r * 0.77, 0, Math.PI * 2);
+      ctx.stroke();
+
+      drawArcText(ctx, 'EST. BROOKLYN 1957', 0, 0, r * 0.77, -Math.PI * 0.80, -Math.PI * 0.20, r * 0.09, PALETTE.cream, false);
+      drawArcText(ctx, 'PIZZA NAPOLETANA • BROOKLYN STYLE', 0, 0, r * 0.78, Math.PI * 0.85, Math.PI * 0.15, r * 0.068, PALETTE.cream, true);
+
+      // Pizza napoletana volando arriba
+      ctx.save();
+      ctx.translate(0, -r * 0.42);
+      ctx.scale(1, 0.38);
+      ctx.beginPath();
+      ctx.arc(0, 0, r * 0.32, 0, Math.PI * 2);
+      ctx.fillStyle = PALETTE.cream;
+      ctx.fill();
+      ctx.lineWidth = 4;
+      ctx.strokeStyle = PALETTE.crimson;
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.arc(0, 0, r * 0.22, 0, Math.PI * 2);
+      ctx.fillStyle = PALETTE.crimson;
+      ctx.fill();
+      ctx.restore();
+
+      // Mini Vinnie en el centro
+      ctx.save();
+      ctx.translate(0, r * 0.24);
+      drawVinnieSprite(ctx, 0, 0, r * 0.0055, { state: 'run', frame: 0, ducking: false, mini: true });
+      ctx.restore();
+
+      // Texto central UNCLE VINNIE
+      ctx.save();
+      ctx.translate(0, -r * 0.08);
+      ctx.rotate(-0.08);
+      ctx.font = `bold ${Math.round(r * 0.19)}px "Press Start 2P", monospace`;
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.lineWidth = r * 0.06;
+      ctx.strokeStyle = PALETTE.cream;
+      ctx.strokeText('UNCLE VINNIE', 0, 0);
+      ctx.fillStyle = PALETTE.crimson;
+      ctx.fillText('UNCLE VINNIE', 0, 0);
+      ctx.restore();
+
+      ctx.restore();
+    }
+
+    function drawArcText(ctx, str, cx, cy, r, startAngle, endAngle, size, color, upsideDown) {
+      ctx.save();
+      ctx.font = `bold ${Math.round(size)}px "Press Start 2P", monospace`;
+      ctx.fillStyle = color;
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      const step = (endAngle - startAngle) / Math.max(str.length - 1, 1);
+      for (let i = 0; i < str.length; i++) {
+        const a = startAngle + i * step;
+        ctx.save();
+        ctx.translate(cx + Math.cos(a) * r, cy + Math.sin(a) * r);
+        ctx.rotate(upsideDown ? a - Math.PI / 2 : a + Math.PI / 2);
+        ctx.fillText(str[i], 0, 0);
+        ctx.restore();
+      }
+      ctx.restore();
+    }
+
+    // --- DIBUJO DEL PERSONAJE UNCLE VINNIE (ESTILO ILUSTRACIÓN PORTADA RETRO) ---
+    function drawVinnieSprite(ctx, x, y, scale, opts) {
+      const { state = 'run', frame = 0, ducking = false, invuln = false, mini = false } = opts;
+
+      // Parpadeo de invulnerabilidad al recibir daño
+      if (invuln && Math.floor(performance.now() / 70) % 2 === 0) return;
+
+      const INK = '#24100E';
+      const SKIN = '#F7C9A5';
+      const SKIN_SHADE = '#E3A47B';
+      const APRON_WHITE = '#FAF3E3';
+      const APRON_SHADE = '#E6D7BE';
+      const PANTS_DARK = '#3D1A18';
+      const SHOE_BROWN = '#7A3B22';
+      const SHOE_SOLE = '#C78A58';
+
+      ctx.save();
+      ctx.translate(x, y);
+      ctx.scale(scale, scale);
+
+      if (state === 'doubleJump') {
+        ctx.rotate((frame * 0.35) % (Math.PI * 2));
+      }
+
+      const isJumping = state === 'jump' || state === 'doubleJump';
+      const squashY = ducking ? 0.68 : 1.0;
+      const offsetY = ducking ? 26 : 0;
+      ctx.translate(0, offsetY);
+      ctx.scale(ducking ? 1.15 : 1.0, squashY);
+
+      ctx.lineCap = 'round';
+      ctx.lineJoin = 'round';
+
+      if (!mini) {
+        // Sombra proyectada en la acera
+        ctx.fillStyle = 'rgba(18, 9, 12, 0.44)';
+        ctx.beginPath();
+        ctx.ellipse(0, 79, 40, 8, 0, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Articulación dinámica de piernas (carrera fluida o zancada en el aire como en la portada)
+        const stride = state === 'run' ? Math.sin(frame * 0.34) : (isJumping ? 0.85 : 0);
+
+        // Pierna trasera (izquierda)
+        ctx.save();
+        ctx.translate(-10, 42);
+        ctx.rotate(stride * 0.55);
+        ctx.fillStyle = '#2B1110';
+        ctx.strokeStyle = INK;
+        ctx.lineWidth = 3.2;
+        ctx.beginPath();
+        ctx.roundRect(-10, -2, 20, 28, 8);
+        ctx.fill();
+        ctx.stroke();
+        drawPixelShoe(ctx, -11, 22, false);
+        ctx.restore();
+
+        // Pierna delantera (derecha)
+        ctx.save();
+        ctx.translate(10, 42);
+        ctx.rotate(-stride * 0.62);
+        ctx.fillStyle = PANTS_DARK;
+        ctx.strokeStyle = INK;
+        ctx.lineWidth = 3.2;
+        ctx.beginPath();
+        ctx.roundRect(-10, -2, 21, 28, 8);
+        ctx.fill();
+        ctx.stroke();
+        // Pliegue de rodilla estilo cómic retro
+        ctx.beginPath();
+        ctx.moveTo(-4, 14);
+        ctx.lineTo(5, 16);
+        ctx.stroke();
+        drawPixelShoe(ctx, -10, 22, true);
+        ctx.restore();
+      }
+
+      const bodyBob = state === 'run' ? Math.abs(Math.sin(frame * 0.34)) * -4.5 : (isJumping ? -3 : 0);
+      const bodyTilt = state === 'run' ? 0.05 : (isJumping ? -0.06 : 0);
+      ctx.translate(0, bodyBob);
+      ctx.rotate(bodyTilt);
+
+      // Lazo y cintas del delantal ondeando atrás (izquierda)
+      if (!mini) {
+        const ribbonWave = Math.sin(frame * 0.45) * 4;
+        ctx.fillStyle = APRON_WHITE;
+        ctx.strokeStyle = INK;
+        ctx.lineWidth = 2.8;
+        ctx.beginPath();
+        ctx.moveTo(-26, 12);
+        ctx.quadraticCurveTo(-40, 4 + ribbonWave, -44, 12 + ribbonWave);
+        ctx.quadraticCurveTo(-36, 17, -26, 15);
+        ctx.moveTo(-26, 14);
+        ctx.quadraticCurveTo(-42, 20 - ribbonWave, -46, 27 - ribbonWave);
+        ctx.quadraticCurveTo(-35, 27, -26, 17);
+        ctx.fill();
+        ctx.stroke();
+      }
+
+      // Brazo trasero (derecho del personaje, adelantado en perspectiva)
+      const backArmAngle = isJumping ? -2.35 : (state === 'run' ? Math.sin(frame * 0.34) * 0.55 - 0.35 : -0.35);
+      drawVinnieArm(ctx, 20, -10, backArmAngle, true);
+
+      // Torso robusto con camisa a rayas verticales rojas y blancas
+      ctx.fillStyle = '#FFFDF7';
+      ctx.strokeStyle = INK;
+      ctx.lineWidth = 3.4;
+      ctx.beginPath();
+      ctx.roundRect(-29, -22, 58, 60, 16);
+      ctx.fill();
+      ctx.stroke();
+
+      // Rayas rojas verticales recortadas dentro del torso
+      ctx.save();
+      ctx.beginPath();
+      ctx.roundRect(-27, -20, 54, 56, 14);
+      ctx.clip();
+      ctx.fillStyle = PALETTE.crimsonBright;
+      for (let sx = -24; sx <= 26; sx += 7) {
+        ctx.fillRect(sx, -22, 3.5, 42);
+      }
+      // Cuello abierto de la camisa
+      ctx.fillStyle = '#FFFDF7';
+      ctx.beginPath();
+      ctx.moveTo(-6, -22);
+      ctx.lineTo(14, -22);
+      ctx.lineTo(6, -10);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+      ctx.restore();
+
+      // Delantal blanco/crema de chef con borde y sombra lateral
+      ctx.fillStyle = APRON_WHITE;
+      ctx.strokeStyle = INK;
+      ctx.lineWidth = 3.2;
+      ctx.beginPath();
+      ctx.moveTo(-22, -10);
+      ctx.lineTo(24, -10);
+      ctx.quadraticCurveTo(32, 16, 30, 45);
+      ctx.quadraticCurveTo(2, 49, -26, 45);
+      ctx.quadraticCurveTo(-27, 16, -22, -10);
+      ctx.closePath();
+      ctx.fill();
+
+      // Sombra suave en el pliegue izquierdo del delantal
+      ctx.fillStyle = APRON_SHADE;
+      ctx.beginPath();
+      ctx.moveTo(-22, -10);
+      ctx.lineTo(-14, -10);
+      ctx.quadraticCurveTo(-17, 18, -16, 46);
+      ctx.lineTo(-26, 45);
+      ctx.quadraticCurveTo(-27, 16, -22, -10);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+
+      // Tirantes del delantal sobre los hombros
+      ctx.lineWidth = 4.5;
+      ctx.strokeStyle = APRON_WHITE;
+      ctx.beginPath();
+      ctx.moveTo(-18, -21);
+      ctx.lineTo(-18, -9);
+      ctx.moveTo(19, -21);
+      ctx.lineTo(19, -9);
+      ctx.stroke();
+      ctx.lineWidth = 2.2;
+      ctx.strokeStyle = INK;
+      ctx.stroke();
+
+      // Emblema circular "UNCLE VINNIE" impreso en el frente del delantal
+      if (!mini) {
+        ctx.save();
+        ctx.translate(6, 20);
+        ctx.beginPath();
+        ctx.arc(0, 0, 14, 0, Math.PI * 2);
+        ctx.fillStyle = APRON_WHITE;
+        ctx.fill();
+        ctx.lineWidth = 2.4;
+        ctx.strokeStyle = PALETTE.crimson;
+        ctx.stroke();
+
+        ctx.beginPath();
+        ctx.arc(0, 0, 10.5, 0, Math.PI * 2);
+        ctx.lineWidth = 1.4;
+        ctx.stroke();
+
+        // Cinta roja central del mini emblema
+        ctx.fillStyle = PALETTE.crimson;
+        ctx.fillRect(-12, -3.5, 24, 7);
+        ctx.fillStyle = APRON_WHITE;
+        ctx.fillRect(-9, -1, 18, 2);
+        ctx.restore();
+      }
+
+      // Brazo delantero (izquierdo del personaje, bombeando al correr)
+      const frontArmAngle = isJumping ? 0.55 : (state === 'run' ? -Math.sin(frame * 0.34) * 0.65 + 0.25 : 0.2);
+      drawVinnieArm(ctx, -14, -8, frontArmAngle, false);
+
+      // --- CABEZA Y ROSTRO EXPRESIVO ---
+      // Papada / cuello cálido
+      ctx.fillStyle = SKIN_SHADE;
+      ctx.strokeStyle = INK;
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.ellipse(3, -21, 17, 8, 0, 0, Math.PI);
+      ctx.fill();
+      ctx.stroke();
+
+      // Cabeza redondeada
+      ctx.fillStyle = SKIN;
+      ctx.strokeStyle = INK;
+      ctx.lineWidth = 3.4;
+      ctx.beginPath();
+      ctx.roundRect(-21, -56, 44, 38, 17);
+      ctx.fill();
+      ctx.stroke();
+
+      // Cabello castaño oscuro en la nuca y patilla
+      ctx.fillStyle = '#2D1612';
+      ctx.beginPath();
+      ctx.moveTo(-21, -46);
+      ctx.quadraticCurveTo(-22, -57, -8, -57);
+      ctx.lineTo(-8, -42);
+      ctx.quadraticCurveTo(-13, -39, -15, -33);
+      ctx.lineTo(-21, -35);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+
+      // Oreja con detalle interno
+      ctx.fillStyle = SKIN;
+      ctx.beginPath();
+      ctx.arc(-14, -37, 6.5, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.arc(-14, -37, 2.8, 0.3, Math.PI * 1.4);
+      ctx.stroke();
+
+      // Gorro de chef blanco esponjoso con lóbulos y pliegues en la banda
+      ctx.save();
+      ctx.translate(0, -54);
+      ctx.rotate(-0.14);
+      ctx.fillStyle = '#FFFDF9';
+      ctx.strokeStyle = INK;
+      ctx.lineWidth = 3.2;
+
+      // Lóbulos superiores tipo nube
+      ctx.beginPath();
+      ctx.arc(-15, -16, 12.5, 0, Math.PI * 2);
+      ctx.arc(0, -22, 15, 0, Math.PI * 2);
+      ctx.arc(15, -15, 12, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+
+      // Relleno interno para limpiar uniones de círculos
+      ctx.beginPath();
+      ctx.arc(-14, -15, 11, 0, Math.PI * 2);
+      ctx.arc(0, -20, 13.5, 0, Math.PI * 2);
+      ctx.arc(14, -14, 10.5, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Banda inferior con pliegues verticales
+      ctx.fillStyle = APRON_WHITE;
+      ctx.beginPath();
+      ctx.roundRect(-18, -11, 36, 12, 4);
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(-9, -10); ctx.lineTo(-9, -1);
+      ctx.moveTo(0, -10);  ctx.lineTo(0, -1);
+      ctx.moveTo(9, -10);  ctx.lineTo(9, -1);
+      ctx.stroke();
+      ctx.restore();
+
+      // Mejilla sonrosada cálida
+      ctx.fillStyle = 'rgba(220, 95, 75, 0.35)';
+      ctx.beginPath();
+      ctx.ellipse(6, -34, 5.5, 3.5, 0, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Cejas y ojos expresivos mirando al frente
+      ctx.strokeStyle = INK;
+      ctx.fillStyle = INK;
+      ctx.lineWidth = 2.8;
+
+      if (state === 'hurt') {
+        // Cejas de susto y ojos en X
+        ctx.beginPath();
+        ctx.moveTo(3, -51); ctx.lineTo(11, -48);
+        ctx.moveTo(15, -48); ctx.lineTo(22, -51);
+        ctx.moveTo(6, -46); ctx.lineTo(12, -40);
+        ctx.moveTo(12, -46); ctx.lineTo(6, -40);
+        ctx.moveTo(16, -46); ctx.lineTo(22, -40);
+        ctx.moveTo(22, -46); ctx.lineTo(16, -40);
+        ctx.stroke();
+      } else {
+        // Cejas gruesas arqueadas alegres
+        ctx.beginPath();
+        ctx.arc(8, -48, 5, Math.PI * 1.1, Math.PI * 1.9);
+        ctx.stroke();
+        ctx.beginPath();
+        ctx.arc(18, -48, 4.5, Math.PI * 1.1, Math.PI * 1.9);
+        ctx.stroke();
+
+        // Ojos con esclera blanca y pupilas oscuras brillantes
+        ctx.fillStyle = '#FFFFFF';
+        ctx.lineWidth = 2.2;
+        ctx.beginPath();
+        ctx.ellipse(8.5, -43, 3.8, 4.6, 0, 0, Math.PI * 2);
+        ctx.ellipse(17.5, -43, 3.4, 4.4, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+
+        ctx.fillStyle = INK;
+        ctx.beginPath();
+        ctx.arc(9.8, -43, 2.1, 0, Math.PI * 2);
+        ctx.arc(18.6, -43, 2.0, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      // Nariz italiana bulbosa con brillo
+      ctx.fillStyle = SKIN;
+      ctx.strokeStyle = INK;
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.arc(21, -36, 7.2, -Math.PI * 0.55, Math.PI * 0.58);
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.fillStyle = '#FFF3E6';
+      ctx.beginPath();
+      ctx.arc(22.5, -38, 2.2, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Sonrisa abierta alegre con dientes y lengua debajo del bigote
+      if (state === 'hurt') {
+        ctx.fillStyle = '#6E1410';
+        ctx.beginPath();
+        ctx.ellipse(13, -24, 6, 4.5, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+      } else {
+        ctx.fillStyle = '#6E1410';
+        ctx.strokeStyle = INK;
+        ctx.lineWidth = 2.6;
+        ctx.beginPath();
+        ctx.arc(13, -28, 8.5, 0.08 * Math.PI, 0.92 * Math.PI);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+
+        // Dientes superiores blancos y lengua roja
+        ctx.fillStyle = '#FFFFFF';
+        ctx.fillRect(7, -27.5, 12, 3);
+        ctx.fillStyle = '#E04842';
+        ctx.beginPath();
+        ctx.arc(13, -22, 4.5, Math.PI, 0);
+        ctx.fill();
+      }
+
+      // Gran bigote handlebar castaño oscuro (#2D1612) con puntas rizadas
+      ctx.fillStyle = '#2D1612';
+      ctx.strokeStyle = INK;
+      ctx.lineWidth = 2.2;
+      ctx.beginPath();
+      ctx.moveTo(15, -31);
+      // Lado izquierdo hacia atrás
+      ctx.bezierCurveTo(9, -35, -1, -33, -2, -26);
+      ctx.bezierCurveTo(2, -23, 10, -25, 15, -28);
+      // Lado derecho con punta rizada hacia arriba
+      ctx.bezierCurveTo(20, -25, 28, -24, 31, -29);
+      ctx.bezierCurveTo(32, -32, 29, -34, 27, -31);
+      ctx.bezierCurveTo(25, -33, 19, -34, 15, -31);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.restore(); // Fin cuerpo balanceado
+      ctx.restore(); // Fin personaje completo
+    }
+
+    function drawPixelShoe(ctx, x, y, isFront) {
+      const INK = '#24100E';
+      ctx.save();
+      ctx.translate(x, y);
+
+      // Zapato de trabajo redondeado estilo caricatura en cuero marrón (#7A3B22)
+      ctx.fillStyle = isFront ? '#7A3B22' : '#5E2B17';
+      ctx.strokeStyle = INK;
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.moveTo(-2, 0);
+      ctx.lineTo(15, 0);
+      ctx.quadraticCurveTo(28, 0, 28, 10);
+      ctx.lineTo(-3, 10);
+      ctx.quadraticCurveTo(-5, 5, -2, 0);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+
+      // Suela clara tostada (#C78A58)
+      ctx.fillStyle = '#C78A58';
+      ctx.fillRect(-2, 9, 29, 4.5);
+      ctx.strokeRect(-2, 9, 29, 4.5);
+
+      // Brillo en la puntera redondeada
+      ctx.fillStyle = '#A85B3B';
+      ctx.beginPath();
+      ctx.ellipse(20, 4, 4.5, 2.2, 0.25, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.restore();
+    }
+
+    function drawVinnieArm(ctx, x, y, angle, isBack) {
+      const INK = '#24100E';
+      ctx.save();
+      ctx.translate(x, y);
+      ctx.rotate(angle);
+
+      // Manga corta a rayas rojas y blancas
+      ctx.fillStyle = '#FFFDF7';
+      ctx.strokeStyle = INK;
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.roundRect(-8, -2, 16, 14, 5);
+      ctx.fill();
+      ctx.stroke();
+
+      // Rayas rojas de la manga
+      ctx.fillStyle = PALETTE.crimsonBright;
+      ctx.fillRect(-4, -1, 3, 11);
+      ctx.fillRect(2, -1, 3, 11);
+
+      // Dobladillo blanco del puño de la manga
+      ctx.fillStyle = '#FAF3E3';
+      ctx.fillRect(-8.5, 9, 17, 4.5);
+      ctx.strokeRect(-8.5, 9, 17, 4.5);
+
+      // Antebrazo robusto tono piel cálido
+      ctx.fillStyle = isBack ? '#E3A47B' : '#F7C9A5';
+      ctx.beginPath();
+      ctx.roundRect(-6, 13, 12, 14, 5);
+      ctx.fill();
+      ctx.stroke();
+
+      // Puño cerrado caricaturesco con nudillos
+      ctx.beginPath();
+      ctx.arc(0, 29, 7.5, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+
+      // Dedos doblados estilo cómic
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(-3, 28); ctx.lineTo(3, 28);
+      ctx.moveTo(-3, 31); ctx.lineTo(3, 31);
+      ctx.stroke();
+
+      ctx.restore();
+    }
+
+    // --- DIBUJO DE INGREDIENTES DE PIZZA NAPOLETANA ---
+    const INGREDIENT_TYPES = [
+      { id: 'tomato',     name: 'TOMATE',     pts: 100, color: '#E52521' },
+      { id: 'mozzarella', name: 'MOZZARELLA', pts: 150, color: '#FFFDF7' },
+      { id: 'basil',      name: 'ALBAHACA',   pts: 100, color: '#2FA836' },
+      { id: 'pepperoni',  name: 'PEPPERONI',  pts: 200, color: '#B51D18' },
+      { id: 'oil',        name: 'ACEITE',     pts: 250, color: '#D4B22A' }
+    ];
+
+    function drawIngredientIcon(ctx, typeId, x, y, size) {
+      ctx.save();
+      ctx.translate(x, y);
+      const r = size * 0.5;
+
+      // Brillo retro detrás del ítem
+      ctx.fillStyle = 'rgba(245, 184, 46, 0.22)';
+      ctx.beginPath();
+      ctx.arc(0, 0, r * 1.25, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.lineWidth = 2.5;
+      ctx.strokeStyle = PALETTE.black;
+
+      if (typeId === 'tomato') {
+        // Tomate San Marzano
+        ctx.fillStyle = '#E52521';
+        ctx.beginPath();
+        ctx.ellipse(0, 2, r * 0.78, r * 0.9, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+        // Tallo verde
+        ctx.fillStyle = '#2FA836';
+        ctx.beginPath();
+        ctx.moveTo(-7, -r * 0.75);
+        ctx.lineTo(0, -r * 0.45);
+        ctx.lineTo(7, -r * 0.75);
+        ctx.lineTo(2, -r * 0.95);
+        ctx.lineTo(-2, -r * 0.95);
+        ctx.closePath();
+        ctx.fill();
+        // Brillo
+        ctx.fillStyle = '#FFF';
+        ctx.fillRect(-r * 0.35, -r * 0.25, 4, 7);
+      } else if (typeId === 'mozzarella') {
+        // Bocconcino / Mozzarella Fior di Latte
+        ctx.fillStyle = '#FFFDF5';
+        ctx.beginPath();
+        ctx.ellipse(0, 1, r * 0.9, r * 0.72, -0.15, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+        ctx.fillStyle = '#E8DEC8';
+        ctx.beginPath();
+        ctx.arc(r * 0.25, r * 0.2, r * 0.25, 0, Math.PI * 2);
+        ctx.fill();
+      } else if (typeId === 'basil') {
+        // Dos hojas frescas de albahaca
+        ctx.fillStyle = '#2FA836';
+        ctx.save();
+        ctx.rotate(-0.4);
+        ctx.beginPath();
+        ctx.ellipse(-3, 0, r * 0.85, r * 0.45, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+        ctx.restore();
+
+        ctx.save();
+        ctx.rotate(0.5);
+        ctx.beginPath();
+        ctx.ellipse(4, 2, r * 0.75, r * 0.4, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+        ctx.restore();
+      } else if (typeId === 'pepperoni') {
+        // Rodaja de pepperoni con motitas de grasa
+        ctx.fillStyle = '#B51D18';
+        ctx.beginPath();
+        ctx.arc(0, 0, r * 0.85, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+        ctx.fillStyle = '#F5B82E';
+        ctx.fillRect(-5, -5, 3, 3);
+        ctx.fillRect(3, -3, 3, 3);
+        ctx.fillRect(-2, 4, 3, 3);
+        ctx.fillRect(4, 4, 2, 2);
+      } else if (typeId === 'oil') {
+        // Aceitera de cobre/vidrio con aceite de oliva
+        ctx.fillStyle = '#D9B626';
+        ctx.beginPath();
+        ctx.moveTo(-r * 0.55, r * 0.85);
+        ctx.lineTo(r * 0.55, r * 0.85);
+        ctx.lineTo(r * 0.3, -r * 0.35);
+        ctx.lineTo(-r * 0.3, -r * 0.35);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+        // Cuello y pico vertedor
+        ctx.fillStyle = '#C96A2B';
+        ctx.fillRect(-4, -r * 0.85, 8, r * 0.5);
+        ctx.strokeRect(-4, -r * 0.85, 8, r * 0.5);
+        ctx.beginPath();
+        ctx.moveTo(4, -r * 0.65);
+        ctx.lineTo(r * 0.85, -r * 0.9);
+        ctx.stroke();
+      }
+
+      ctx.restore();
+    }
+
+    // --- DIBUJO DE AMENAZAS (CUCHILLOS, FUEGO, GATOS Y PERROS) ---
+    function drawHazard(ctx, h, time) {
+      ctx.save();
+      ctx.translate(h.x, h.y);
+
+      if (h.type === 'knife') {
+        // Cuchillo de chef girando en el aire
+        ctx.rotate(h.rot);
+        // Mango oscuro con remaches
+        ctx.fillStyle = '#3B1810';
+        ctx.strokeStyle = PALETTE.black;
+        ctx.lineWidth = 2.5;
+        ctx.fillRect(-24, -5, 16, 10);
+        ctx.strokeRect(-24, -5, 16, 10);
+        ctx.fillStyle = PALETTE.gold;
+        ctx.fillRect(-20, -2, 3, 3);
+        ctx.fillRect(-13, -2, 3, 3);
+
+        // Hoja metálica afilada
+        ctx.fillStyle = '#E6EEF5';
+        ctx.beginPath();
+        ctx.moveTo(-8, -7);
+        ctx.lineTo(24, -7);
+        ctx.quadraticCurveTo(18, 6, -8, 7);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+
+        // Destello metálico
+        ctx.fillStyle = '#FFFFFF';
+        ctx.fillRect(-4, -5, 22, 2);
+
+      } else if (h.type === 'fire') {
+        // Tacho metálico callejero de Brooklyn en llamas
+        ctx.fillStyle = '#4A4E59';
+        ctx.strokeStyle = PALETTE.black;
+        ctx.lineWidth = 3;
+        ctx.fillRect(-18, -16, 36, 36);
+        ctx.strokeRect(-18, -16, 36, 36);
+        // Costillas del barril
+        ctx.fillStyle = '#2B2E36';
+        ctx.fillRect(-18, -6, 36, 4);
+        ctx.fillRect(-18, 6, 36, 4);
+
+        // Llamas animadas de 8-bits
+        const flick = Math.sin(time * 22) * 5;
+        ctx.fillStyle = '#E52521';
+        ctx.beginPath();
+        ctx.moveTo(-16, -16);
+        ctx.lineTo(-10, -38 + flick);
+        ctx.lineTo(-2, -26);
+        ctx.lineTo(4, -44 - flick);
+        ctx.lineTo(11, -27);
+        ctx.lineTo(16, -36 + flick);
+        ctx.lineTo(16, -16);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+
+        ctx.fillStyle = '#F5B82E';
+        ctx.beginPath();
+        ctx.moveTo(-10, -16);
+        ctx.lineTo(-4, -30 - flick * 0.6);
+        ctx.lineTo(3, -33 + flick * 0.6);
+        ctx.lineTo(10, -16);
+        ctx.closePath();
+        ctx.fill();
+
+      } else if (h.type === 'cat') {
+        // Gato callejero arisco saltando/corriendo hacia Vinnie
+        const step = Math.sin(time * 18) * 6;
+        ctx.fillStyle = '#231F20';
+        ctx.strokeStyle = PALETTE.gold;
+        ctx.lineWidth = 2;
+
+        // Cola erizada en forma de signo de interrogación
+        ctx.beginPath();
+        ctx.moveTo(16, -4);
+        ctx.quadraticCurveTo(30, -24 + step, 22, -32);
+        ctx.lineWidth = 5;
+        ctx.strokeStyle = '#231F20';
+        ctx.stroke();
+
+        // Cuerpo arqueado
+        ctx.beginPath();
+        ctx.ellipse(0, -4, 18, 12, -0.15, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Patas
+        ctx.fillRect(-14, 4, 5, 12 + step * 0.5);
+        ctx.fillRect(10, 4, 5, 12 - step * 0.5);
+
+        // Cabeza y orejas puntiagudas mirando a la izquierda
+        ctx.beginPath();
+        ctx.arc(-16, -12, 10, 0, Math.PI * 2);
+        ctx.fill();
+        // Orejas
+        ctx.beginPath();
+        ctx.moveTo(-23, -18); ctx.lineTo(-21, -29); ctx.lineTo(-15, -20);
+        ctx.moveTo(-15, -20); ctx.lineTo(-10, -29); ctx.lineTo(-8, -18);
+        ctx.fill();
+
+        // Ojos amarillos brillantes de arcade
+        ctx.fillStyle = '#F5B82E';
+        ctx.fillRect(-22, -14, 3, 3);
+        ctx.fillRect(-16, -14, 3, 3);
+
+      } else if (h.type === 'dog') {
+        // Perro bulldog/callejero gruñón embistiendo
+        const run = Math.sin(time * 20) * 6;
+        ctx.fillStyle = '#8A522A';
+        ctx.strokeStyle = PALETTE.black;
+        ctx.lineWidth = 2.5;
+
+        // Cuerpo robusto
+        ctx.beginPath();
+        ctx.roundRect(-20, -14, 42, 24, 8);
+        ctx.fill();
+        ctx.stroke();
+
+        // Collar rojo con púas
+        ctx.fillStyle = PALETTE.crimsonBright;
+        ctx.fillRect(-16, -14, 6, 24);
+
+        // Patas corriendo
+        ctx.fillStyle = '#6E3E1D';
+        ctx.fillRect(-16 + run, 8, 7, 11);
+        ctx.fillRect(12 - run, 8, 7, 11);
+
+        // Cabeza cuadrada de bulldog mirando a la izquierda
+        ctx.fillStyle = '#8A522A';
+        ctx.beginPath();
+        ctx.roundRect(-32, -20, 20, 22, 5);
+        ctx.fill();
+        ctx.stroke();
+
+        // Oreja caída
+        ctx.fillStyle = '#4E2911';
+        ctx.fillRect(-18, -22, 6, 10);
+
+        // Ojo enojado y colmillos blancos
+        ctx.fillStyle = '#FFF';
+        ctx.fillRect(-28, -14, 4, 4);
+        ctx.fillStyle = PALETTE.black;
+        ctx.fillRect(-28, -13, 2, 2);
+        // Colmillos
+        ctx.fillStyle = '#FFF';
+        ctx.fillRect(-31, -4, 3, 4);
+        ctx.fillRect(-25, -4, 3, 4);
+      }
+
+      ctx.restore();
+    }
+
+    // --- MOTOR PRINCIPAL DEL JUEGO DE PLATAFORMAS ---
+    const canvas = document.getElementById('gameCanvas');
+    const ctx = canvas.getContext('2d');
+    const cabinet = document.getElementById('arcade-cabinet');
+
+    // Renderizar emblema en pantalla de inicio
+    drawVintageEmblem(document.getElementById('emblem-canvas').getContext('2d'), 180, 180, 168);
+
+    // Renderizar mini iconos en el HUD de ingredientes
+    INGREDIENT_TYPES.forEach(ing => {
+      const slot = document.getElementById(`slot-${ing.id}`);
+      const c = document.createElement('canvas');
+      c.width = 24;
+      c.height = 24;
+      drawIngredientIcon(c.getContext('2d'), ing.id, 12, 12, 18);
+      slot.appendChild(c);
+    });
+
+    // Referencias DOM
+    const hudScore = document.getElementById('hud-score');
+    const hudHiScore = document.getElementById('hud-hiscore');
+    const livesRow = document.getElementById('lives-row');
+    const startScreen = document.getElementById('start-screen');
+    const gameoverScreen = document.getElementById('gameover-screen');
+    const startBtn = document.getElementById('start-btn');
+    const restartBtn = document.getElementById('restart-btn');
+    const crtBtn = document.getElementById('crt-btn');
+    const audioBtn = document.getElementById('audio-btn');
+
+    const HI_SCORE_KEY = 'uncle_vinnie_brooklyn_run_hiscore_v1';
+    let hiScore = parseInt(localStorage.getItem(HI_SCORE_KEY) || '0', 10) || 0;
+
+    function formatScore(n) {
+      return String(Math.floor(n)).padStart(6, '0');
+    }
+
+    function updateHiScoreUI() {
+      hudHiScore.textContent = formatScore(hiScore);
+      document.getElementById('start-hiscore').textContent = formatScore(hiScore);
+      document.getElementById('go-hiscore').textContent = formatScore(hiScore);
+    }
+    updateHiScoreUI();
+
+    function renderLivesUI(lives) {
+      livesRow.innerHTML = '';
+      for (let i = 0; i < 3; i++) {
+        const heart = document.createElement('span');
+        heart.textContent = i < lives ? '🍕' : '🖤';
+        heart.style.fontSize = '14px';
+        livesRow.appendChild(heart);
+      }
+    }
+
+    // Variables de entorno y dimensiones
+    let W = 900;
+    let H = 540;
+    let groundY = 450;
+
+    function resize() {
+      const rect = cabinet.getBoundingClientRect();
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      W = rect.width;
+      H = rect.height;
+      canvas.width = Math.round(W * dpr);
+      canvas.height = Math.round(H * dpr);
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      groundY = H - Math.max(78, H * 0.14);
+      if (vinnie && vinnie.grounded) {
+        vinnie.y = groundY - vinnie.h;
+      }
+    }
+
+    // Estado global del juego
+    let gameState = 'START'; // 'START', 'PLAYING', 'GAMEOVER'
+    let score = 0;
+    let lives = 3;
+    let scrollSpeed = 310;
+    let worldTime = 0;
+    let bgOffset = 0;
+    let subwayX = -400;
+    let subwayTimer = 4;
+    let screenShake = 0;
+    let lastTime = 0;
+
+    // Registro de ingredientes de la partida y combo actual
+    let collectedSet = new Set();
+    let stats = { tomato: 0, mozzarella: 0, basil: 0, pepperoni: 0, oil: 0, combos: 0 };
+
+    // Entidades
+    let platforms = [];
+    let collectibles = [];
+    let hazards = [];
+    let popups = [];
+    let particles = [];
+    let nextSpawnDist = 180;
+
+    // Jugador (Uncle Vinnie)
+    const vinnie = {
+      x: 150,
+      y: 350,
+      w: 44,
+      h: 68,
+      vx: 0,
+      vy: 0,
+      jumpsLeft: 2,
+      grounded: true,
+      ducking: false,
+      invulnTimer: 0,
+      animFrame: 0
+    };
+
+    // Controles
+    const input = { left: false, right: false, down: false };
+
+    function triggerJump() {
+      if (gameState !== 'PLAYING') return;
+      if (vinnie.jumpsLeft > 0) {
+        const isFirst = vinnie.jumpsLeft === 2;
+        vinnie.vy = isFirst ? -660 : -580;
+        vinnie.grounded = false;
+        vinnie.ducking = false;
+        vinnie.jumpsLeft--;
+        if (isFirst) {
+          sfx.playJump();
+        } else {
+          sfx.playDoubleJump();
+          spawnDust(vinnie.x + vinnie.w * 0.5, vinnie.y + vinnie.h, PALETTE.gold, 8);
+        }
+      }
+    }
+
+    window.addEventListener('keydown', (e) => {
+      if (e.code === 'ArrowLeft' || e.code === 'KeyA') input.left = true;
+      if (e.code === 'ArrowRight' || e.code === 'KeyD') input.right = true;
+      if (e.code === 'ArrowDown' || e.code === 'KeyS') input.down = true;
+      if (e.code === 'ArrowUp' || e.code === 'KeyW' || e.code === 'Space') {
+        if (!e.repeat) {
+          if (gameState === 'PLAYING') triggerJump();
+          else startGame();
+        }
+      }
+    });
+
+    window.addEventListener('keyup', (e) => {
+      if (e.code === 'ArrowLeft' || e.code === 'KeyA') input.left = false;
+      if (e.code === 'ArrowRight' || e.code === 'KeyD') input.right = false;
+      if (e.code === 'ArrowDown' || e.code === 'KeyS') input.down = false;
+    });
+
+    // Enlazar botones táctiles
+    function bindHoldButton(el, prop) {
+      const onStart = (e) => { e.preventDefault(); input[prop] = true; el.classList.add('pressed'); };
+      const onEnd = (e) => { e.preventDefault(); input[prop] = false; el.classList.remove('pressed'); };
+      el.addEventListener('touchstart', onStart, { passive: false });
+      el.addEventListener('touchend', onEnd, { passive: false });
+      el.addEventListener('mousedown', onStart);
+      el.addEventListener('mouseup', onEnd);
+      el.addEventListener('mouseleave', onEnd);
+    }
+
+    bindHoldButton(document.getElementById('btn-left'), 'left');
+    bindHoldButton(document.getElementById('btn-right'), 'right');
+    bindHoldButton(document.getElementById('btn-down'), 'down');
+
+    const jumpTouchBtn = document.getElementById('btn-jump');
+    jumpTouchBtn.addEventListener('touchstart', (e) => { e.preventDefault(); triggerJump(); jumpTouchBtn.classList.add('pressed'); }, { passive: false });
+    jumpTouchBtn.addEventListener('touchend', (e) => { e.preventDefault(); jumpTouchBtn.classList.remove('pressed'); }, { passive: false });
+    jumpTouchBtn.addEventListener('mousedown', () => triggerJump());
+
+    crtBtn.addEventListener('click', () => {
+      const overlay = document.getElementById('crt-overlay');
+      overlay.classList.toggle('off');
+      crtBtn.textContent = overlay.classList.contains('off') ? 'CRT:OFF' : 'CRT';
+    });
+
+    audioBtn.addEventListener('click', () => {
+      const muted = sfx.toggleMute();
+      audioBtn.textContent = muted ? 'SFX:OFF' : 'SFX:ON';
+    });
+
+    startBtn.addEventListener('click', startGame);
+    restartBtn.addEventListener('click', startGame);
+
+    function syncIngredientSlotsUI() {
+      INGREDIENT_TYPES.forEach(ing => {
+        const el = document.getElementById(`slot-${ing.id}`);
+        if (collectedSet.has(ing.id)) el.classList.add('collected');
+        else el.classList.remove('collected');
+      });
+    }
+
+    function startGame() {
+      sfx.init();
+      score = 0;
+      lives = 3;
+      scrollSpeed = 315;
+      platforms = [];
+      collectibles = [];
+      hazards = [];
+      popups = [];
+      particles = [];
+      collectedSet.clear();
+      stats = { tomato: 0, mozzarella: 0, basil: 0, pepperoni: 0, oil: 0, combos: 0 };
+
+      vinnie.x = Math.min(160, W * 0.22);
+      vinnie.y = groundY - vinnie.h;
+      vinnie.vx = 0;
+      vinnie.vy = 0;
+      vinnie.jumpsLeft = 2;
+      vinnie.grounded = true;
+      vinnie.ducking = false;
+      vinnie.invulnTimer = 0;
+
+      nextSpawnDist = 140;
+      hudScore.textContent = formatScore(0);
+      renderLivesUI(lives);
+      syncIngredientSlotsUI();
+
+      gameState = 'PLAYING';
+      startScreen.classList.add('hidden');
+      gameoverScreen.classList.add('hidden');
+      sfx.startMusic();
+    }
+
+    function endGame() {
+      gameState = 'GAMEOVER';
+      sfx.playGameOver();
+
+      let isRecord = false;
+      if (score > hiScore) {
+        hiScore = Math.floor(score);
+        localStorage.setItem(HI_SCORE_KEY, String(hiScore));
+        isRecord = true;
+      }
+      updateHiScoreUI();
+
+      document.getElementById('go-final-score').textContent = formatScore(score);
+      document.getElementById('go-new-record').style.display = isRecord ? 'block' : 'none';
+      document.getElementById('stat-tomato').textContent = stats.tomato;
+      document.getElementById('stat-mozzarella').textContent = stats.mozzarella;
+      document.getElementById('stat-basil').textContent = stats.basil;
+      document.getElementById('stat-pepperoni').textContent = stats.pepperoni;
+      document.getElementById('stat-oil').textContent = stats.oil;
+      document.getElementById('stat-combos').textContent = stats.combos;
+
+      setTimeout(() => {
+        gameoverScreen.classList.remove('hidden');
+      }, 450);
+    }
+
+    // --- GENERACIÓN PROCEDURAL DE PLATAFORMAS, INGREDIENTES Y AMENAZAS ---
+    function spawnStreetChunk() {
+      const startX = W + 60;
+      const difficulty = Math.min((scrollSpeed - 315) / 260, 1);
+      const pattern = Math.random();
+
+      if (pattern < 0.36) {
+        // Patrón 1: Toldo / Plataforma de ladrillo elevada con fila de ingredientes + amenaza abajo
+        const platW = 150 + Math.random() * 80;
+        const platY = groundY - (105 + Math.random() * 45);
+        platforms.push({
+          x: startX,
+          y: platY,
+          w: platW,
+          h: 22,
+          style: Math.random() < 0.5 ? 'awning' : 'brick'
+        });
+
+        // 2 o 3 ingredientes encima de la plataforma
+        const count = 2 + Math.floor(Math.random() * 2);
+        for (let i = 0; i < count; i++) {
+          const ing = INGREDIENT_TYPES[Math.floor(Math.random() * INGREDIENT_TYPES.length)];
+          collectibles.push({
+            x: startX + 35 + i * 44,
+            y: platY - 26,
+            r: 16,
+            type: ing,
+            bobOffset: i * 0.9
+          });
+        }
+
+        // Amenaza en la acera debajo
+        spawnGroundHazard(startX + platW * 0.5, difficulty);
+        nextSpawnDist = platW + 175;
+
+      } else if (pattern < 0.68) {
+        // Patrón 2: Doble plataforma escalonada con ingrediente valioso arriba
+        const p1W = 120;
+        const p1Y = groundY - 95;
+        const p2W = 130;
+        const p2Y = groundY - 175;
+
+        platforms.push({ x: startX, y: p1Y, w: p1W, h: 22, style: 'crates' });
+        platforms.push({ x: startX + 145, y: p2Y, w: p2W, h: 22, style: 'awning' });
+
+        const ing1 = INGREDIENT_TYPES[Math.floor(Math.random() * INGREDIENT_TYPES.length)];
+        const ing2 = INGREDIENT_TYPES[3 + Math.floor(Math.random() * 2)]; // Pepperoni o Aceite
+        collectibles.push({ x: startX + 60, y: p1Y - 26, r: 16, type: ing1, bobOffset: 0 });
+        collectibles.push({ x: startX + 210, y: p2Y - 26, r: 16, type: ing2, bobOffset: 1.2 });
+
+        if (Math.random() < 0.7) {
+          spawnGroundHazard(startX + 160, difficulty);
+        }
+        nextSpawnDist = 330;
+
+      } else {
+        // Patrón 3: Tramo de calle con arco de ingredientes y amenaza para saltar o agacharse
+        const ing = INGREDIENT_TYPES[Math.floor(Math.random() * INGREDIENT_TYPES.length)];
+        collectibles.push({
+          x: startX + 30,
+          y: groundY - 95,
+          r: 16,
+          type: ing,
+          bobOffset: 0.4
+        });
+
+        if (Math.random() < 0.42 + difficulty * 0.25) {
+          // Cuchillo volador (altura media: se puede saltar o pasar por debajo agachado)
+          const highKnife = Math.random() < 0.55;
+          hazards.push({
+            type: 'knife',
+            x: startX + 80,
+            y: highKnife ? groundY - 66 : groundY - 28,
+            w: 36,
+            h: 14,
+            vx: -(140 + difficulty * 110),
+            vy: 0,
+            rot: 0
+          });
+        } else {
+          spawnGroundHazard(startX + 40, difficulty);
+        }
+        nextSpawnDist = 210 + Math.random() * 90;
+      }
+    }
+
+    function spawnGroundHazard(x, difficulty) {
+      const roll = Math.random();
+      if (roll < 0.34) {
+        // Tacho con fuego
+        hazards.push({
+          type: 'fire',
+          x,
+          y: groundY - 20,
+          w: 30,
+          h: 36,
+          vx: 0,
+          vy: 0,
+          rot: 0
+        });
+      } else if (roll < 0.67) {
+        // Gato callejero que avanza y da pequeños saltitos
+        hazards.push({
+          type: 'cat',
+          x,
+          y: groundY - 16,
+          w: 32,
+          h: 24,
+          vx: -(65 + difficulty * 55),
+          vy: 0,
+          baseY: groundY - 16,
+          jumpPhase: Math.random() * Math.PI * 2,
+          rot: 0
+        });
+      } else {
+        // Perro bravo cargando hacia Vinnie
+        hazards.push({
+          type: 'dog',
+          x,
+          y: groundY - 19,
+          w: 44,
+          h: 28,
+          vx: -(95 + difficulty * 75),
+          vy: 0,
+          rot: 0
+        });
+      }
+    }
+
+    function spawnPopup(x, y, text, color) {
+      popups.push({ x, y, text, color, life: 0.9 });
+    }
+
+    function spawnDust(x, y, color, count = 10) {
+      for (let i = 0; i < count; i++) {
+        const a = Math.random() * Math.PI * 2;
+        const sp = 50 + Math.random() * 150;
+        particles.push({
+          x,
+          y,
+          vx: Math.cos(a) * sp,
+          vy: Math.sin(a) * sp - 40,
+          size: 3 + Math.random() * 4,
+          color,
+          life: 0.4 + Math.random() * 0.25
+        });
+      }
+    }
+
+    // --- ACTUALIZACIÓN DE FÍSICAS ---
+    function update(dt) {
+      worldTime += dt;
+
+      if (screenShake > 0) {
+        screenShake = Math.max(0, screenShake - dt * 36);
+      }
+
+      // Actualizar partículas y textos flotantes
+      for (let i = particles.length - 1; i >= 0; i--) {
+        const p = particles[i];
+        p.x += p.vx * dt;
+        p.y += p.vy * dt;
+        p.vy += 320 * dt;
+        p.life -= dt;
+        if (p.life <= 0) particles.splice(i, 1);
+      }
+
+      for (let i = popups.length - 1; i >= 0; i--) {
+        const pop = popups[i];
+        pop.y -= 48 * dt;
+        pop.life -= dt;
+        if (pop.life <= 0) popups.splice(i, 1);
+      }
+
+      if (gameState !== 'PLAYING') {
+        bgOffset = (bgOffset + 65 * dt) % 10000;
+        return;
+      }
+
+      // Incremento progresivo de velocidad arcade
+      scrollSpeed = Math.min(610, scrollSpeed + dt * 5.2);
+      bgOffset += scrollSpeed * dt;
+      score += (scrollSpeed * dt) * 0.04;
+      hudScore.textContent = formatScore(score);
+
+      // Tren elevado pasando ocasionalmente por el fondo de Brooklyn
+      subwayTimer -= dt;
+      if (subwayTimer <= 0 && subwayX < -380) {
+        subwayX = W + 50;
+        subwayTimer = 9 + Math.random() * 7;
+      }
+      if (subwayX >= -420) {
+        subwayX -= (scrollSpeed * 1.35) * dt;
+      }
+
+      // Movimiento horizontal del jugador dentro de la pantalla
+      const moveSpeed = 300;
+      if (input.left) vinnie.x -= moveSpeed * dt;
+      if (input.right) vinnie.x += moveSpeed * dt;
+      vinnie.x = Math.max(40, Math.min(W - 90, vinnie.x));
+
+      // Agacharse / caída rápida
+      vinnie.ducking = input.down && vinnie.grounded;
+      if (input.down && !vinnie.grounded) {
+        vinnie.vy += 1500 * dt;
+      }
+
+      // Gravedad y colisión con plataformas / acera
+      const prevBottom = vinnie.y + vinnie.h;
+      vinnie.vy += 1720 * dt;
+      vinnie.y += vinnie.vy * dt;
+      vinnie.grounded = false;
+
+      // Comprobar aterrizaje sobre plataformas elevadas (one-way platforms desde arriba)
+      if (vinnie.vy >= 0) {
+        for (const plat of platforms) {
+          const withinX = (vinnie.x + vinnie.w * 0.8) > plat.x && (vinnie.x + vinnie.w * 0.2) < (plat.x + plat.w);
+          if (withinX && prevBottom <= plat.y + 10 && (vinnie.y + vinnie.h) >= plat.y) {
+            vinnie.y = plat.y - vinnie.h;
+            vinnie.vy = 0;
+            vinnie.grounded = true;
+            vinnie.jumpsLeft = 2;
+            break;
+          }
+        }
+      }
+
+      // Aterrizaje en la acera principal
+      if (vinnie.y + vinnie.h >= groundY) {
+        vinnie.y = groundY - vinnie.h;
+        vinnie.vy = 0;
+        vinnie.grounded = true;
+        vinnie.jumpsLeft = 2;
+      }
+
+      vinnie.animFrame += dt * (scrollSpeed * 0.09);
+      if (vinnie.invulnTimer > 0) vinnie.invulnTimer -= dt;
+
+      // Generación de bloques de nivel
+      nextSpawnDist -= scrollSpeed * dt;
+      if (nextSpawnDist <= 0) {
+        spawnStreetChunk();
+      }
+
+      // Mover plataformas
+      for (let i = platforms.length - 1; i >= 0; i--) {
+        platforms[i].x -= scrollSpeed * dt;
+        if (platforms[i].x + platforms[i].w < -60) platforms.splice(i, 1);
+      }
+
+      // Caja de colisión ajustada de Uncle Vinnie
+      const hitBox = {
+        x: vinnie.x + 8,
+        y: vinnie.ducking ? vinnie.y + 24 : vinnie.y + 8,
+        w: vinnie.w - 16,
+        h: vinnie.ducking ? vinnie.h - 24 : vinnie.h - 10
+      };
+
+      // Actualizar y recolectar ingredientes
+      for (let i = collectibles.length - 1; i >= 0; i--) {
+        const c = collectibles[i];
+        c.x -= scrollSpeed * dt;
+
+        const cx = hitBox.x + hitBox.w * 0.5;
+        const cy = hitBox.y + hitBox.h * 0.5;
+        const dist = Math.hypot(c.x - cx, c.y - cy);
+
+        if (dist < c.r + 24) {
+          collectibles.splice(i, 1);
+          score += c.type.pts;
+          stats[c.type.id] += 1;
+          collectedSet.add(c.type.id);
+          syncIngredientSlotsUI();
+
+          sfx.playPickup();
+          spawnDust(c.x, c.y, c.type.color, 10);
+          spawnPopup(c.x, c.y - 16, `+${c.type.pts}`, PALETTE.gold);
+
+          // Verificar si completó los 5 ingredientes de la Pizza Napoletana
+          if (collectedSet.size === INGREDIENT_TYPES.length) {
+            score += 1000;
+            stats.combos += 1;
+            if (lives < 3) {
+              lives += 1;
+              renderLivesUI(lives);
+            }
+            sfx.playComboFanfare();
+            spawnDust(vinnie.x + 22, vinnie.y + 20, PALETTE.crimsonBright, 22);
+            spawnPopup(vinnie.x + 20, vinnie.y - 28, 'NAPOLETANA COMBO +1000!', '#47E552');
+            collectedSet.clear();
+            setTimeout(syncIngredientSlotsUI, 350);
+          }
+          continue;
+        }
+
+        if (c.x < -50) collectibles.splice(i, 1);
+      }
+
+      // Actualizar amenazas y comprobar impactos
+      for (let i = hazards.length - 1; i >= 0; i--) {
+        const h = hazards[i];
+        h.x -= (scrollSpeed - h.vx) * dt;
+
+        if (h.type === 'knife') {
+          h.rot -= 14 * dt;
+        } else if (h.type === 'cat') {
+          h.jumpPhase += 6.5 * dt;
+          h.y = h.baseY - Math.max(0, Math.sin(h.jumpPhase)) * 42;
+        }
+
+        // Comprobar intersección AABB con tolerancia justa de arcade
+        const hLeft = h.x - h.w * 0.44;
+        const hRight = h.x + h.w * 0.44;
+        const hTop = h.y - h.h * 0.44;
+        const hBottom = h.y + h.h * 0.44;
+
+        const overlap =
+          hitBox.x < hRight &&
+          hitBox.x + hitBox.w > hLeft &&
+          hitBox.y < hBottom &&
+          hitBox.y + hitBox.h > hTop;
+
+        if (overlap && vinnie.invulnTimer <= 0) {
+          hazards.splice(i, 1);
+          lives -= 1;
+          renderLivesUI(lives);
+          vinnie.invulnTimer = 1.4;
+          screenShake = 14;
+          sfx.playHit();
+          spawnDust(vinnie.x + 20, vinnie.y + 30, PALETTE.crimsonBright, 18);
+          spawnPopup(vinnie.x + 15, vinnie.y - 18, '¡OUCH!', PALETTE.crimsonBright);
+
+          if (lives <= 0) {
+            endGame();
+            return;
+          }
+          continue;
+        }
+
+        if (h.x < -80) hazards.splice(i, 1);
+      }
+    }
+
+    // --- RENDERIZADO DEL MUNDO RETRO DE BROOKLYN (1985) ---
+    function drawBrooklynWorld(ctx) {
+      // 1. Cielo atardecer ochentoso degradado
+      const skyGrad = ctx.createLinearGradient(0, 0, 0, groundY);
+      skyGrad.addColorStop(0, PALETTE.skyTop);
+      skyGrad.addColorStop(0.58, PALETTE.skyMid);
+      skyGrad.addColorStop(1, PALETTE.skyHorizon);
+      ctx.fillStyle = skyGrad;
+      ctx.fillRect(0, 0, W, groundY);
+
+      // Sol retro con bandas horizontales estilo 80s
+      const sunX = W * 0.76;
+      const sunY = groundY * 0.34;
+      const sunR = Math.min(56, W * 0.07);
+      ctx.save();
+      ctx.beginPath();
+      ctx.arc(sunX, sunY, sunR, 0, Math.PI * 2);
+      ctx.clip();
+      ctx.fillStyle = PALETTE.gold;
+      ctx.fillRect(sunX - sunR, sunY - sunR, sunR * 2, sunR * 2);
+      ctx.fillStyle = PALETTE.skyHorizon;
+      for (let sy = sunY + 4; sy < sunY + sunR; sy += 9) {
+        ctx.fillRect(sunX - sunR, sy, sunR * 2, 3);
+      }
+      ctx.restore();
+
+      // 2. Silueta del Puente de Brooklyn (Parallax lento)
+      drawBrooklynBridgeParallax(ctx, bgOffset * 0.14);
+
+      // 3. Viaducto del metro elevado y tren pasando
+      const viaductY = groundY * 0.56;
+      ctx.fillStyle = '#1D1829';
+      ctx.fillRect(0, viaductY, W, 12);
+      for (let px = -(bgOffset * 0.32) % 140; px < W; px += 140) {
+        ctx.fillRect(px, viaductY + 12, 14, groundY - viaductY);
+      }
+      if (subwayX > -420) {
+        drawSubwayTrain(ctx, subwayX, viaductY - 26);
+      }
+
+      // 4. Edificios Brownstone de ladrillo con escaleras de incendio y pizzería (Parallax medio)
+      drawBuildingsParallax(ctx, bgOffset * 0.55);
+
+      // 5. Acera clásica de Brooklyn y calle asfaltada
+      ctx.fillStyle = PALETTE.sidewalkTop;
+      ctx.fillRect(0, groundY, W, 18);
+      ctx.fillStyle = PALETTE.sidewalkSide;
+      ctx.fillRect(0, groundY + 18, W, 16);
+      ctx.fillStyle = PALETTE.asphalt;
+      ctx.fillRect(0, groundY + 34, W, H - groundY - 34);
+
+      // Juntas de las losas de la acera e hidrantes
+      ctx.strokeStyle = '#4A433F';
+      ctx.lineWidth = 2;
+      const tileW = 54;
+      const startTile = -(bgOffset % tileW);
+      for (let tx = startTile; tx < W; tx += tileW) {
+        ctx.beginPath();
+        ctx.moveTo(tx, groundY);
+        ctx.lineTo(tx - 8, groundY + 18);
+        ctx.stroke();
+      }
+
+      // Líneas amarillas discontinuas de la avenida
+      ctx.fillStyle = PALETTE.yellowLine;
+      const dashW = 46;
+      const dashGap = 92;
+      for (let dx = -(bgOffset * 1.15) % dashGap; dx < W; dx += dashGap) {
+        ctx.fillRect(dx, groundY + 50, dashW, 6);
+      }
+    }
+
+    function drawBrooklynBridgeParallax(ctx, offset) {
+      const span = 480;
+      const startX = -(offset % span) - span;
+      ctx.strokeStyle = PALETTE.bridgeSteel;
+      ctx.fillStyle = PALETTE.bridgeSteel;
+
+      for (let bx = startX; bx < W + span; bx += span) {
+        const towerX = bx + 180;
+        const towerTop = groundY * 0.22;
+        // Torre gótica de piedra con dos arcos
+        ctx.fillRect(towerX, towerTop, 42, groundY - towerTop);
+        ctx.fillStyle = PALETTE.skyMid;
+        ctx.fillRect(towerX + 8, towerTop + 22, 10, 44);
+        ctx.fillRect(towerX + 24, towerTop + 22, 10, 44);
+        ctx.fillStyle = PALETTE.bridgeSteel;
+
+        // Cables principales parabólicos
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        ctx.moveTo(bx, groundY * 0.48);
+        ctx.quadraticCurveTo(bx + 90, groundY * 0.46, towerX + 8, towerTop + 8);
+        ctx.moveTo(towerX + 34, towerTop + 8);
+        ctx.quadraticCurveTo(towerX + 180, groundY * 0.50, bx + span, groundY * 0.48);
+        ctx.stroke();
+      }
+    }
+
+    function drawSubwayTrain(ctx, x, y) {
+      ctx.fillStyle = '#B8C2CC';
+      ctx.strokeStyle = PALETTE.black;
+      ctx.lineWidth = 2;
+      for (let car = 0; car < 3; car++) {
+        const cx = x + car * 116;
+        ctx.fillRect(cx, y, 110, 25);
+        ctx.strokeRect(cx, y, 110, 25);
+        // Franja roja MTA clásica de los 80
+        ctx.fillStyle = PALETTE.crimsonBright;
+        ctx.fillRect(cx, y + 15, 110, 4);
+        // Ventanas iluminadas
+        ctx.fillStyle = PALETTE.gold;
+        for (let wx = cx + 10; wx < cx + 96; wx += 22) {
+          ctx.fillRect(wx, y + 5, 14, 8);
+        }
+        ctx.fillStyle = '#B8C2CC';
+      }
+    }
+
+    function drawBuildingsParallax(ctx, offset) {
+      const blockW = 240;
+      const startX = -(offset % (blockW * 3)) - blockW;
+      let idx = Math.floor(offset / blockW);
+
+      for (let bx = startX; bx < W + blockW; bx += blockW) {
+        const variant = Math.abs(idx) % 3;
+        const bH = variant === 0 ? 225 : variant === 1 ? 265 : 205;
+        const by = groundY - bH;
+
+        ctx.fillStyle = variant === 1 ? PALETTE.brownstone2 : PALETTE.brownstone1;
+        ctx.fillRect(bx + 2, by, blockW - 4, bH);
+
+        // Cornisa superior
+        ctx.fillStyle = PALETTE.brownstoneDark;
+        ctx.fillRect(bx, by - 8, blockW, 10);
+
+        // Ventanas iluminadas estilo pixel-art
+        for (let wy = by + 22; wy < groundY - 75; wy += 44) {
+          for (let wx = bx + 26; wx < bx + blockW - 36; wx += 54) {
+            ctx.fillStyle = ((idx + wy + wx) % 5 === 0) ? PALETTE.gold : '#24131A';
+            ctx.fillRect(wx, wy, 24, 30);
+            ctx.strokeStyle = PALETTE.brownstoneDark;
+            ctx.lineWidth = 2;
+            ctx.strokeRect(wx, wy, 24, 30);
+          }
+        }
+
+        // Escalera de incendios metálica de Brooklyn en fachada
+        ctx.strokeStyle = '#1D1519';
+        ctx.lineWidth = 2.5;
+        for (let fy = by + 54; fy < groundY - 70; fy += 44) {
+          ctx.strokeRect(bx + 70, fy, 92, 10);
+          ctx.beginPath();
+          ctx.moveTo(bx + 85, fy);
+          ctx.lineTo(bx + 135, fy - 44);
+          ctx.stroke();
+        }
+
+        // Planta baja: Pizzería Uncle Vinnie o tienda retro
+        if (variant === 0) {
+          // Toldo a rayas rojas y crema
+          const awningY = groundY - 66;
+          for (let sx = bx + 14; sx < bx + blockW - 24; sx += 18) {
+            ctx.fillStyle = ((sx / 18) % 2 === 0) ? PALETTE.crimson : PALETTE.cream;
+            ctx.fillRect(sx, awningY, 18, 16);
+          }
+          ctx.fillStyle = PALETTE.black;
+          ctx.fillRect(bx + 22, awningY - 18, blockW - 44, 16);
+          ctx.fillStyle = PALETTE.gold;
+          ctx.font = 'bold 9px "Press Start 2P", monospace';
+          ctx.textAlign = 'center';
+          ctx.fillText('UNCLE VINNIE PIZZA', bx + blockW * 0.5, awningY - 7);
+        }
+
+        // Hidrante rojo en la acera cada cierto tramo
+        if (variant === 2) {
+          const hx = bx + 32;
+          ctx.fillStyle = PALETTE.crimsonBright;
+          ctx.fillRect(hx, groundY - 22, 12, 22);
+          ctx.fillRect(hx - 3, groundY - 16, 18, 5);
+          ctx.beginPath();
+          ctx.arc(hx + 6, groundY - 22, 6, Math.PI, 0);
+          ctx.fill();
+        }
+
+        idx++;
+      }
+    }
+
+    function drawPlatforms(ctx) {
+      for (const plat of platforms) {
+        ctx.save();
+        if (plat.style === 'awning') {
+          // Toldo de tienda con franjas rojas y crema
+          const stripeW = 16;
+          for (let sx = 0; sx < plat.w; sx += stripeW) {
+            const w = Math.min(stripeW, plat.w - sx);
+            ctx.fillStyle = (Math.floor(sx / stripeW) % 2 === 0) ? PALETTE.crimsonBright : PALETTE.cream;
+            ctx.fillRect(plat.x + sx, plat.y, w, plat.h);
+          }
+          ctx.strokeStyle = PALETTE.black;
+          ctx.lineWidth = 3;
+          ctx.strokeRect(plat.x, plat.y, plat.w, plat.h);
+        } else if (plat.style === 'crates') {
+          // Cajas de madera de tomates de mercado
+          ctx.fillStyle = '#B87A3D';
+          ctx.fillRect(plat.x, plat.y, plat.w, plat.h);
+          ctx.strokeStyle = PALETTE.black;
+          ctx.lineWidth = 3;
+          ctx.strokeRect(plat.x, plat.y, plat.w, plat.h);
+          ctx.fillStyle = '#7A4B1E';
+          ctx.fillRect(plat.x + 4, plat.y + 8, plat.w - 8, 4);
+        } else {
+          // Cornisa de ladrillo rojo
+          ctx.fillStyle = PALETTE.crimson;
+          ctx.fillRect(plat.x, plat.y, plat.w, plat.h);
+          ctx.strokeStyle = PALETTE.gold;
+          ctx.lineWidth = 2;
+          ctx.strokeRect(plat.x, plat.y, plat.w, plat.h);
+        }
+        ctx.restore();
+      }
+    }
+
+    // --- BUCLE PRINCIPAL DE RENDERIZADO ---
+    function render() {
+      ctx.save();
+
+      if (screenShake > 0) {
+        ctx.translate((Math.random() - 0.5) * screenShake, (Math.random() - 0.5) * screenShake);
+      }
+
+      drawBrooklynWorld(ctx);
+      drawPlatforms(ctx);
+
+      // Dibujar ingredientes flotantes
+      for (const c of collectibles) {
+        const bobY = Math.sin(worldTime * 6 + c.bobOffset) * 5;
+        drawIngredientIcon(ctx, c.type.id, c.x, c.y + bobY, c.r * 2);
+      }
+
+      // Dibujar amenazas
+      for (const h of hazards) {
+        drawHazard(ctx, h, worldTime);
+      }
+
+      // Dibujar a Uncle Vinnie
+      let vState = 'run';
+      if (vinnie.invulnTimer > 1.0) vState = 'hurt';
+      else if (!vinnie.grounded && vinnie.jumpsLeft === 0) vState = 'doubleJump';
+      else if (!vinnie.grounded) vState = 'jump';
+
+      drawVinnieSprite(ctx, vinnie.x + vinnie.w * 0.5, vinnie.y + vinnie.h * 0.42, 0.85, {
+        state: vState,
+        frame: vinnie.animFrame,
+        ducking: vinnie.ducking,
+        invuln: vinnie.invulnTimer > 0
+      });
+
+      // Partículas pixeladas
+      for (const p of particles) {
+        ctx.fillStyle = p.color;
+        ctx.fillRect(p.x, p.y, p.size, p.size);
+      }
+
+      // Textos flotantes retro
+      for (const pop of popups) {
+        ctx.save();
+        ctx.font = 'bold 11px "Press Start 2P", monospace';
+        ctx.textAlign = 'center';
+        ctx.lineWidth = 3;
+        ctx.strokeStyle = PALETTE.black;
+        ctx.strokeText(pop.text, pop.x, pop.y);
+        ctx.fillStyle = pop.color;
+        ctx.fillText(pop.text, pop.x, pop.y);
+        ctx.restore();
+      }
+
+      ctx.restore();
+    }
+
+    function loop(timestamp) {
+      if (!lastTime) lastTime = timestamp;
+      const dt = Math.min((timestamp - lastTime) / 1000, 0.05);
+      lastTime = timestamp;
+
+      update(dt);
+      render();
+      requestAnimationFrame(loop);
+    }
+
+    window.addEventListener('resize', resize);
+    window.onload = () => {
+      resize();
+      renderLivesUI(3);
+      requestAnimationFrame(loop);
+    };
+  </script>
+</body>
+</html>

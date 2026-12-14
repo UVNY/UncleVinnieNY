@@ -1,0 +1,2097 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Uncle Vinnie III: Brooklyn Vespa Express - Est. 1957</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Oswald:wght@600;700&family=Press+Start+2P&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --crimson: #8C1D18;
+      --crimson-bright: #C82820;
+      --cream: #F4EDE2;
+      --cream-dark: #E5D7C3;
+      --gold: #F5B82E;
+      --ink: #1C0D0C;
+      --vespa-mint: #5BA890;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      user-select: none;
+      -webkit-user-select: none;
+      touch-action: none;
+    }
+
+    html, body {
+      width: 100%;
+      height: 100%;
+      background-color: #15090A;
+      font-family: 'Fredoka', sans-serif;
+      overflow: hidden;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      color: var(--cream);
+    }
+
+    #arcade-frame {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      max-width: 1024px;
+      max-height: 100vh;
+      background: #231F28;
+      border-left: 4px solid var(--crimson);
+      border-right: 4px solid var(--crimson);
+      box-shadow: 0 25px 75px rgba(0, 0, 0, 0.92);
+      overflow: hidden;
+    }
+
+    canvas#gameCanvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+    }
+
+    /* HUD Superior */
+    #hud {
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 100%;
+      padding: 12px 16px;
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 10px;
+      z-index: 12;
+      pointer-events: none;
+    }
+
+    .hud-card {
+      background: var(--cream);
+      border: 3px solid var(--crimson);
+      border-radius: 14px;
+      padding: 6px 14px;
+      box-shadow: 0 4px 0 var(--ink);
+      color: var(--ink);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+    }
+
+    .hud-label {
+      font-family: 'Oswald', sans-serif;
+      font-size: 0.72rem;
+      letter-spacing: 1px;
+      text-transform: uppercase;
+      color: var(--crimson);
+      line-height: 1.1;
+    }
+
+    .hud-value {
+      font-size: 1.45rem;
+      font-weight: 700;
+      line-height: 1.15;
+      color: var(--ink);
+    }
+
+    #lives-display {
+      display: flex;
+      gap: 4px;
+      font-size: 1.05rem;
+      margin-top: 2px;
+    }
+
+    .hud-right {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      pointer-events: auto;
+    }
+
+    .hud-btn {
+      background: var(--cream);
+      border: 3px solid var(--crimson);
+      border-radius: 12px;
+      padding: 8px 11px;
+      font-family: 'Oswald', sans-serif;
+      font-size: 0.85rem;
+      font-weight: 700;
+      color: var(--crimson);
+      cursor: pointer;
+      box-shadow: 0 4px 0 var(--ink);
+    }
+
+    .hud-btn:active {
+      transform: translateY(2px);
+      box-shadow: 0 2px 0 var(--ink);
+    }
+
+    /* Pantallas de Inicio y Game Over */
+    .overlay {
+      position: absolute;
+      inset: 0;
+      background: rgba(24, 9, 10, 0.84);
+      backdrop-filter: blur(4px);
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      padding: 16px;
+      z-index: 30;
+      overflow-y: auto;
+    }
+
+    .overlay.hidden {
+      display: none;
+    }
+
+    .modal-panel {
+      background: var(--cream);
+      color: var(--ink);
+      border: 5px solid var(--crimson);
+      border-radius: 22px;
+      padding: 20px 24px;
+      max-width: 520px;
+      width: 100%;
+      text-align: center;
+      box-shadow: 0 12px 0 var(--ink), 0 25px 60px rgba(0, 0, 0, 0.85);
+      position: relative;
+    }
+
+    .part-pill {
+      display: inline-block;
+      background: var(--crimson);
+      color: var(--gold);
+      font-family: 'Oswald', sans-serif;
+      font-size: 0.82rem;
+      padding: 3px 14px;
+      border-radius: 99px;
+      letter-spacing: 1.2px;
+      margin-bottom: 6px;
+    }
+
+    #emblem-canvas {
+      width: 158px;
+      height: 158px;
+      margin: 0 auto 4px auto;
+      display: block;
+    }
+
+    .modal-title {
+      font-family: 'Oswald', sans-serif;
+      font-size: 1.85rem;
+      color: var(--crimson);
+      text-transform: uppercase;
+      letter-spacing: 1px;
+      line-height: 1.1;
+      margin-bottom: 8px;
+    }
+
+    .rules-list {
+      background: var(--cream-dark);
+      border: 2px solid rgba(140, 29, 24, 0.35);
+      border-radius: 14px;
+      padding: 10px 14px;
+      margin-bottom: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      text-align: left;
+      font-size: 0.9rem;
+      font-weight: 600;
+    }
+
+    .rule-row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .tag-pill {
+      padding: 2px 8px;
+      border-radius: 8px;
+      font-family: 'Oswald', sans-serif;
+      font-size: 0.75rem;
+      color: #FFF;
+      min-width: 74px;
+      text-align: center;
+    }
+
+    .controls-note {
+      font-size: 0.84rem;
+      color: #5C2822;
+      margin-bottom: 14px;
+      line-height: 1.4;
+    }
+
+    .btn-primary {
+      background: linear-gradient(180deg, var(--crimson-bright), var(--crimson));
+      color: var(--cream);
+      border: 3px solid var(--ink);
+      border-radius: 14px;
+      padding: 13px 24px;
+      width: 100%;
+      font-family: 'Oswald', sans-serif;
+      font-size: 1.4rem;
+      font-weight: 700;
+      letter-spacing: 1.5px;
+      text-transform: uppercase;
+      cursor: pointer;
+      box-shadow: 0 6px 0 var(--ink);
+    }
+
+    .btn-primary:hover {
+      filter: brightness(1.07);
+    }
+
+    .btn-primary:active {
+      transform: translateY(3px);
+      box-shadow: 0 3px 0 var(--ink);
+    }
+
+    .record-line {
+      margin-top: 10px;
+      font-family: 'Oswald', sans-serif;
+      font-size: 0.9rem;
+      color: var(--crimson);
+      letter-spacing: 1px;
+    }
+
+    /* Estadísticas Game Over */
+    .summary-box {
+      background: var(--cream-dark);
+      border: 3px solid var(--crimson);
+      border-radius: 16px;
+      padding: 12px 16px;
+      margin: 10px 0 14px 0;
+    }
+
+    .big-score {
+      font-size: 2.6rem;
+      font-weight: 700;
+      color: var(--ink);
+      line-height: 1.05;
+    }
+
+    .sub-stats {
+      display: flex;
+      justify-content: space-around;
+      margin-top: 8px;
+      padding-top: 8px;
+      border-top: 2px dashed rgba(140, 29, 24, 0.3);
+      font-size: 0.88rem;
+      font-weight: 600;
+    }
+
+    /* Controles Táctiles en Pantalla */
+    #mobile-controls {
+      position: absolute;
+      bottom: 14px;
+      left: 14px;
+      right: 14px;
+      display: none;
+      justify-content: space-between;
+      align-items: flex-end;
+      z-index: 20;
+      pointer-events: none;
+    }
+
+    .touch-pad {
+      display: flex;
+      gap: 10px;
+      pointer-events: auto;
+    }
+
+    .pad-btn {
+      width: 60px;
+      height: 60px;
+      border-radius: 16px;
+      background: rgba(244, 237, 226, 0.88);
+      border: 3px solid var(--crimson);
+      box-shadow: 0 4px 0 var(--ink);
+      color: var(--crimson);
+      font-size: 1.4rem;
+      font-weight: 700;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+    }
+
+    .throw-btn {
+      width: 96px;
+      height: 64px;
+      border-radius: 18px;
+      background: linear-gradient(180deg, var(--crimson-bright), var(--crimson));
+      border: 3px solid var(--ink);
+      box-shadow: 0 5px 0 var(--ink);
+      color: var(--cream);
+      font-family: 'Oswald', sans-serif;
+      font-size: 1rem;
+      letter-spacing: 0.8px;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+      line-height: 1.1;
+    }
+
+    .pad-btn:active, .throw-btn:active {
+      transform: translateY(3px);
+    }
+
+    @media (pointer: coarse), (max-width: 768px) {
+      #mobile-controls { display: flex; }
+      #emblem-canvas { width: 126px; height: 126px; }
+      .modal-title { font-size: 1.45rem; }
+      .hud-value { font-size: 1.2rem; }
+    }
+  </style>
+</head>
+<body>
+  <div id="arcade-frame">
+    <canvas id="gameCanvas"></canvas>
+
+    <!-- HUD Superior -->
+    <div id="hud">
+      <div class="hud-card">
+        <span class="hud-label">Entregas / Puntos</span>
+        <span class="hud-value" id="hud-score">0</span>
+        <div id="lives-display" aria-label="Vidas Vespa">🛵🛵🛵</div>
+      </div>
+
+      <div class="hud-card">
+        <span class="hud-label">Cajas en Vespa</span>
+        <span class="hud-value" id="hud-boxes">🍕 6</span>
+      </div>
+
+      <div class="hud-right">
+        <div class="hud-card" style="pointer-events:none;">
+          <span class="hud-label">Récord</span>
+          <span class="hud-value" id="hud-best">0</span>
+        </div>
+        <button class="hud-btn" id="audio-btn">🔊 SFX</button>
+      </div>
+    </div>
+
+    <!-- Controles Táctiles -->
+    <div id="mobile-controls">
+      <div class="touch-pad">
+        <button class="pad-btn" id="btn-left">◀</button>
+        <button class="pad-btn" id="btn-right">▶</button>
+      </div>
+      <div class="touch-pad">
+        <button class="throw-btn" id="btn-throw">
+          <span>🍕 ARROJAR</span>
+          <span style="font-size:0.72rem; color:#F5B82E;">PIZZA</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- Pantalla de Inicio -->
+    <div id="start-screen" class="overlay">
+      <div class="modal-panel">
+        <div class="part-pill">PARTE III • BROOKLYN DELIVERY ARCADE</div>
+        <canvas id="emblem-canvas" width="320" height="320"></canvas>
+        <h1 class="modal-title">Brooklyn Vespa Express</h1>
+
+        <div class="rules-list">
+          <div class="rule-row">
+            <span class="tag-pill" style="background:#237A3B;">REPARTIR</span>
+            <span>Arrojá cajas a las casas con vecinos esperando (+150 pts)</span>
+          </div>
+          <div class="rule-row">
+            <span class="tag-pill" style="background:#D98A2B;">RECARGAR</span>
+            <span>Pasá cerca de los hornos pizzeros de ladrillo para reponer cajas</span>
+          </div>
+          <div class="rule-row">
+            <span class="tag-pill" style="background:#8C1D18;">ESQUIVAR</span>
+            <span>Cuidado con autos, buses y camiones (¡y conducí con faros de noche!)</span>
+          </div>
+        </div>
+
+        <p class="controls-note">
+          Conducí la Vespa con <strong>◀ ▶ / A D</strong> (o tocando la calle) y arrojá la pizza con <strong>ESPACIO / W / ▲</strong>
+        </p>
+
+        <button class="btn-primary" id="start-btn">¡ARRANCAR LA VESPA!</button>
+        <div class="record-line">RÉCORD DE REPARTO: <span id="start-best">0</span> PTS</div>
+      </div>
+    </div>
+
+    <!-- Pantalla de Game Over -->
+    <div id="gameover-screen" class="overlay hidden">
+      <div class="modal-panel">
+        <div class="part-pill">FIN DEL TURNO • BROOKLYN 1957</div>
+        <h2 class="modal-title" style="font-size:2.1rem;">¡Mamma Mia!</h2>
+        <p style="font-weight:600; color:#4A1F1B; margin-bottom:6px;">¡La Vespa chocó en pleno reparto!</p>
+
+        <div class="summary-box">
+          <div class="hud-label">Puntuación Final</div>
+          <div class="big-score" id="go-score">0</div>
+          <div id="go-record-badge" style="display:none; background:#D98A2B; color:#FFF; font-family:'Oswald',sans-serif; font-size:0.8rem; padding:2px 10px; border-radius:8px; margin-top:4px;">
+            ¡NUEVO RÉCORD EN BROOKLYN!
+          </div>
+          <div class="sub-stats">
+            <div>🍕 Entregadas: <strong id="go-delivered">0</strong></div>
+            <div>🔥 Racha Máx: <strong id="go-streak">0</strong></div>
+          </div>
+        </div>
+
+        <button class="btn-primary" id="restart-btn">VOLVER A REPARTIR</button>
+        <div class="record-line">RÉCORD PERSONAL: <span id="go-best">0</span> PTS</div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    /**
+     * =========================================================================
+     * UNCLE VINNIE III: BROOKLYN VESPA EXPRESS
+     * Juego arcade de reparto de pizzas en moto Vespa vintage por Brooklyn.
+     * =========================================================================
+     */
+
+    const PALETTE = {
+      crimson: '#8C1D18',
+      crimsonBright: '#C82820',
+      cream: '#F4EDE2',
+      creamDark: '#E5D7C3',
+      gold: '#F5B82E',
+      ink: '#1C0D0C',
+      vespaMint: '#5BA890',
+      vespaMintDark: '#3E7D6A',
+      vespaSeat: '#6E351A',
+      asphalt: '#2E2D36',
+      sidewalk: '#A39B93',
+      brick1: '#6E2A22',
+      brick2: '#571F19',
+      taxiYellow: '#F2B718',
+      yellowBus: '#E69B19'
+    };
+
+    // --- MOTOR DE SONIDO RETRO (VESPA ENGINE, BOCINAS, ENTREGA Y MÚSICA ITALIANA) ---
+    class VespaSoundEngine {
+      constructor() {
+        this.ctx = null;
+        this.muted = false;
+        this.bgmInterval = null;
+        this.bgmStep = 0;
+
+        // Melodía estilo Tarantella Napolitana / Mandolina Italiana
+        this.melody = [
+          659.25, 783.99, 880.00, 783.99, 659.25, 587.33,
+          523.25, 659.25, 783.99, 659.25, 523.25, 493.88,
+          440.00, 523.25, 659.25, 880.00, 783.99, 659.25,
+          587.33, 659.25, 587.33, 493.88, 440.00, 0,
+          659.25, 880.00, 987.77, 880.00, 783.99, 659.25,
+          587.33, 659.25, 783.99, 659.25, 587.33, 493.88,
+          523.25, 659.25, 587.33, 493.88, 440.00, 0,
+          440.00, 523.25, 659.25, 783.99, 659.25, 0
+        ];
+        // Acompañamiento de bajo y acordeón napolitano
+        this.bass = [
+          220.00, 0, 329.63, 220.00, 0, 329.63,
+          174.61, 0, 261.63, 196.00, 0, 293.66,
+          220.00, 0, 329.63, 174.61, 0, 261.63,
+          164.81, 0, 246.94, 220.00, 164.81, 0,
+          220.00, 0, 329.63, 220.00, 0, 329.63,
+          196.00, 0, 293.66, 196.00, 0, 293.66,
+          174.61, 0, 261.63, 164.81, 220.00, 0,
+          220.00, 0, 164.81, 220.00, 0, 0
+        ];
+      }
+
+      init() {
+        if (!this.ctx) {
+          const AC = window.AudioContext || window.webkitAudioContext;
+          if (AC) this.ctx = new AC();
+        }
+        if (this.ctx && this.ctx.state === 'suspended') {
+          this.ctx.resume();
+        }
+      }
+
+      startItalianMusic() {
+        this.init();
+        if (this.bgmInterval) return;
+        this.bgmStep = 0;
+        this.bgmInterval = setInterval(() => {
+          if (this.muted || gameState !== 'PLAYING') return;
+          const idx = this.bgmStep % this.melody.length;
+          const lead = this.melody[idx];
+          const bass = this.bass[idx];
+
+          if (lead > 0) {
+            this.playTone(lead, 'triangle', 0.14, 0, 0.048);
+          }
+          if (bass > 0) {
+            this.playTone(bass, 'sine', 0.16, 0, 0.065);
+          }
+          this.bgmStep++;
+        }, 160);
+      }
+
+      stopItalianMusic() {
+        if (this.bgmInterval) {
+          clearInterval(this.bgmInterval);
+          this.bgmInterval = null;
+        }
+      }
+
+      playTone(freq, type, dur, delay = 0, vol = 0.12, slide = null) {
+        if (this.muted || !freq) return;
+        this.init();
+        if (!this.ctx) return;
+
+        const now = this.ctx.currentTime + delay;
+        const osc = this.ctx.createOscillator();
+        const gain = this.ctx.createGain();
+        osc.type = type;
+        osc.frequency.setValueAtTime(freq, now);
+        if (slide) osc.frequency.exponentialRampToValueAtTime(slide, now + dur);
+
+        gain.gain.setValueAtTime(vol, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + dur);
+
+        osc.connect(gain);
+        gain.connect(this.ctx.destination);
+        osc.start(now);
+        osc.stop(now + dur);
+      }
+
+      playThrow() {
+        this.playTone(320, 'triangle', 0.14, 0, 0.14, 680);
+      }
+
+      playDelivered(streak = 1) {
+        const boost = Math.min(streak * 15, 140);
+        this.playTone(523.25 + boost, 'triangle', 0.10, 0.00, 0.16);
+        this.playTone(659.25 + boost, 'triangle', 0.10, 0.07, 0.16);
+        this.playTone(783.99 + boost, 'sine',     0.18, 0.14, 0.20);
+      }
+
+      playReload() {
+        this.playTone(440, 'sine', 0.09, 0.00, 0.14);
+        this.playTone(660, 'sine', 0.16, 0.08, 0.16);
+      }
+
+      playHorn() {
+        this.playTone(293.66, 'sawtooth', 0.18, 0, 0.08);
+        this.playTone(369.99, 'sawtooth', 0.18, 0, 0.08);
+      }
+
+      playCrash() {
+        this.playTone(150, 'sawtooth', 0.35, 0.00, 0.22, 42);
+        this.playTone(95,  'square',   0.35, 0.04, 0.20, 35);
+      }
+
+      playStart() {
+        // Arranque simpático de motor Vespa 2 tiempos + melodía
+        this.playTone(110, 'sawtooth', 0.22, 0.00, 0.12, 240);
+        this.playTone(523.25, 'triangle', 0.12, 0.20, 0.16);
+        this.playTone(659.25, 'triangle', 0.12, 0.30, 0.16);
+        this.playTone(783.99, 'triangle', 0.22, 0.40, 0.18);
+      }
+    }
+
+    const sound = new VespaSoundEngine();
+
+    // --- EMBLEMA CIRCULAR VINTAGE EN PANTALLA DE INICIO ---
+    function drawVintageLogo(ctx, cx, cy, r) {
+      ctx.save();
+      ctx.translate(cx, cy);
+
+      ctx.beginPath();
+      ctx.arc(0, 0, r, 0, Math.PI * 2);
+      ctx.fillStyle = PALETTE.cream;
+      ctx.fill();
+
+      ctx.lineWidth = r * 0.045;
+      ctx.strokeStyle = PALETTE.crimson;
+      ctx.beginPath();
+      ctx.arc(0, 0, r * 0.94, 0, Math.PI * 2);
+      ctx.stroke();
+
+      ctx.lineWidth = r * 0.16;
+      ctx.beginPath();
+      ctx.arc(0, 0, r * 0.77, 0, Math.PI * 2);
+      ctx.stroke();
+
+      drawArcText(ctx, 'EST. BROOKLYN 1957', 0, 0, r * 0.77, -Math.PI * 0.80, -Math.PI * 0.20, r * 0.10, PALETTE.cream, false);
+      drawArcText(ctx, 'PIZZA NAPOLETANA • BROOKLYN STYLE', 0, 0, r * 0.78, Math.PI * 0.85, Math.PI * 0.15, r * 0.075, PALETTE.cream, true);
+
+      // Pizza napoletana volando arriba
+      ctx.save();
+      ctx.translate(0, -r * 0.42);
+      ctx.scale(1, 0.38);
+      ctx.beginPath();
+      ctx.arc(0, 0, r * 0.32, 0, Math.PI * 2);
+      ctx.fillStyle = PALETTE.cream;
+      ctx.fill();
+      ctx.lineWidth = 4;
+      ctx.strokeStyle = PALETTE.crimson;
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.arc(0, 0, r * 0.22, 0, Math.PI * 2);
+      ctx.fillStyle = PALETTE.crimson;
+      ctx.fill();
+      ctx.restore();
+
+      // Texto central UNCLE VINNIE
+      ctx.save();
+      ctx.translate(0, 4);
+      ctx.rotate(-0.07);
+      ctx.font = `700 ${Math.round(r * 0.24)}px Oswald, sans-serif`;
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.lineWidth = r * 0.07;
+      ctx.strokeStyle = PALETTE.cream;
+      ctx.strokeText('UNCLE VINNIE', 0, 0);
+      ctx.fillStyle = PALETTE.crimson;
+      ctx.fillText('UNCLE VINNIE', 0, 0);
+      ctx.restore();
+
+      ctx.restore();
+    }
+
+    function drawArcText(ctx, str, cx, cy, r, startAngle, endAngle, size, color, upsideDown) {
+      ctx.save();
+      ctx.font = `700 ${Math.round(size)}px Oswald, sans-serif`;
+      ctx.fillStyle = color;
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      const step = (endAngle - startAngle) / Math.max(str.length - 1, 1);
+      for (let i = 0; i < str.length; i++) {
+        const a = startAngle + i * step;
+        ctx.save();
+        ctx.translate(cx + Math.cos(a) * r, cy + Math.sin(a) * r);
+        ctx.rotate(upsideDown ? a - Math.PI / 2 : a + Math.PI / 2);
+        ctx.fillText(str[i], 0, 0);
+        ctx.restore();
+      }
+      ctx.restore();
+    }
+
+    // --- DIBUJO DE UNCLE VINNIE EN SU MOTO VESPA VINTAGE (VISTA TRASERA/3-4) ---
+    function drawVinnieOnVespa(ctx, x, y, tilt, speedBob, boxCount, invuln) {
+      if (invuln && Math.floor(performance.now() / 75) % 2 === 0) return;
+
+      const INK = PALETTE.ink;
+      const SKIN = '#F7C9A5';
+      const SKIN_SHADE = '#E3A47B';
+      const APRON = '#FAF3E3';
+      const APRON_SHADE = '#E6D7BE';
+      const PANTS_DARK = '#3D1A18';
+
+      ctx.save();
+      ctx.translate(x, y + speedBob);
+      ctx.rotate(tilt);
+      ctx.lineCap = 'round';
+      ctx.lineJoin = 'round';
+
+      // Sombra proyectada en el asfalto
+      ctx.fillStyle = 'rgba(15, 8, 10, 0.48)';
+      ctx.beginPath();
+      ctx.ellipse(0, 44, 30, 8, 0, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Humo blanco del escape de la Vespa 2 tiempos
+      const exhaustPhase = (performance.now() * 0.008) % 1;
+      ctx.fillStyle = `rgba(244, 237, 226, ${0.45 * (1 - exhaustPhase)})`;
+      ctx.beginPath();
+      ctx.arc(-15 - exhaustPhase * 12, 34 + exhaustPhase * 14, 4 + exhaustPhase * 7, 0, Math.PI * 2);
+      ctx.fill();
+
+      // 1. Escudo frontal y manillar de la Vespa (en perspectiva adelante de Vinnie)
+      ctx.fillStyle = PALETTE.vespaMintDark;
+      ctx.strokeStyle = INK;
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.roundRect(-22, -26, 44, 34, 12);
+      ctx.fill();
+      ctx.stroke();
+
+      // Manillar de Vespa integrado en el cabezal y espejos retrovisores cromados
+      ctx.fillStyle = PALETTE.vespaMint;
+      ctx.beginPath();
+      ctx.roundRect(-29, -33, 58, 11, 5);
+      ctx.fill();
+      ctx.stroke();
+
+      // Puños negros del manillar
+      ctx.fillStyle = '#1D1B22';
+      ctx.fillRect(-32, -31, 8, 7);
+      ctx.fillRect(24, -31, 8, 7);
+
+      // Espejos retrovisores cromados
+      ctx.strokeStyle = '#D9E2EC';
+      ctx.lineWidth = 2.5;
+      ctx.beginPath();
+      ctx.moveTo(-25, -33); ctx.lineTo(-30, -43);
+      ctx.moveTo(25, -33);  ctx.lineTo(30, -43);
+      ctx.stroke();
+
+      ctx.fillStyle = '#E6EEF5';
+      ctx.strokeStyle = INK;
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.ellipse(-31, -45, 6, 4, -0.2, 0, Math.PI * 2);
+      ctx.ellipse(31, -45, 6, 4, 0.2, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+
+      // 2. Piernas de Uncle Vinnie sentadas abiertas hacia los reposapiés laterales
+      ctx.fillStyle = PANTS_DARK;
+      ctx.strokeStyle = INK;
+      ctx.lineWidth = 3;
+      // Muslos y pantorrillas apoyados sobre el piso de la Vespa
+      ctx.beginPath();
+      ctx.roundRect(-26, -6, 11, 29, 5);
+      ctx.roundRect(15, -6, 11, 29, 5);
+      ctx.fill();
+      ctx.stroke();
+
+      // Zapatos marrones caricaturescos apoyados firmes en el reposapiés
+      ctx.fillStyle = '#7A3B22';
+      ctx.beginPath();
+      ctx.roundRect(-29, 19, 13, 8, 4);
+      ctx.roundRect(16, 19, 13, 8, 4);
+      ctx.fill();
+      ctx.stroke();
+
+      // 3. Asiento largo de cuero marrón clásico de Vespa
+      ctx.fillStyle = PALETTE.vespaSeat;
+      ctx.strokeStyle = INK;
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.roundRect(-17, -14, 34, 22, 9);
+      ctx.fill();
+      ctx.stroke();
+      // Correa central del asiento
+      ctx.strokeStyle = '#4A2210';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(-16, -4);
+      ctx.lineTo(16, -4);
+      ctx.stroke();
+
+      // 4. Cuerpo de Uncle Vinnie sentado sobre el sillín (inclinado ligeramente hacia el manillar)
+      ctx.save();
+      ctx.translate(0, -10);
+
+      // Brazos extendidos hacia adelante sujetando los puños del manillar
+      // Brazo izquierdo
+      ctx.fillStyle = '#FFFDF7';
+      ctx.strokeStyle = INK;
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.roundRect(-28, -22, 12, 11, 5);
+      ctx.fill();
+      ctx.stroke();
+      ctx.fillStyle = PALETTE.crimsonBright;
+      ctx.fillRect(-24, -21, 3, 9);
+
+      ctx.fillStyle = SKIN;
+      ctx.beginPath();
+      ctx.moveTo(-26, -15);
+      ctx.lineTo(-29, -21);
+      ctx.lineTo(-22, -23);
+      ctx.lineTo(-19, -15);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+
+      // Brazo derecho
+      ctx.fillStyle = '#FFFDF7';
+      ctx.beginPath();
+      ctx.roundRect(16, -22, 12, 11, 5);
+      ctx.fill();
+      ctx.stroke();
+      ctx.fillStyle = PALETTE.crimsonBright;
+      ctx.fillRect(21, -21, 3, 9);
+
+      ctx.fillStyle = SKIN;
+      ctx.beginPath();
+      ctx.moveTo(26, -15);
+      ctx.lineTo(29, -21);
+      ctx.lineTo(22, -23);
+      ctx.lineTo(19, -15);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+
+      // Torso robusto sentado con camisa a rayas rojas y blancas
+      ctx.fillStyle = '#FFFDF7';
+      ctx.strokeStyle = INK;
+      ctx.lineWidth = 3.2;
+      ctx.beginPath();
+      ctx.roundRect(-20, -26, 40, 29, 12);
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.save();
+      ctx.beginPath();
+      ctx.roundRect(-18, -24, 36, 25, 10);
+      ctx.clip();
+      ctx.fillStyle = PALETTE.crimsonBright;
+      for (let sx = -15; sx <= 15; sx += 6) {
+        ctx.fillRect(sx, -26, 3, 30);
+      }
+      ctx.restore();
+
+      // Cintura y lazo blanco del delantal cayendo sobre el asiento
+      ctx.fillStyle = APRON;
+      ctx.strokeStyle = INK;
+      ctx.lineWidth = 2.4;
+      ctx.fillRect(-19, -5, 38, 6);
+      ctx.strokeRect(-19, -5, 38, 6);
+
+      const ribbonWave = Math.sin(performance.now() * 0.015) * 2.5;
+      ctx.beginPath();
+      ctx.ellipse(-5, 2 + ribbonWave * 0.4, 5.5, 3.2, -0.3, 0, Math.PI * 2);
+      ctx.ellipse(5, 2 - ribbonWave * 0.4, 5.5, 3.2, 0.3, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+
+      // Cabeza ligeramente girada en 3/4 mirando el camino con el perfil clásico de Uncle Vinnie
+      const headLook = tilt * 18;
+      ctx.save();
+      ctx.translate(headLook, -28);
+
+      // Orejas
+      ctx.fillStyle = SKIN;
+      ctx.strokeStyle = INK;
+      ctx.lineWidth = 2.6;
+      ctx.beginPath();
+      ctx.arc(-16, -8, 4.5, 0, Math.PI * 2);
+      ctx.arc(16, -8, 4.5, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+
+      // Cabeza y cabello castaño oscuro
+      ctx.fillStyle = '#2D1612';
+      ctx.beginPath();
+      ctx.roundRect(-15, -20, 30, 21, 11);
+      ctx.fill();
+      ctx.stroke();
+
+      // Mejilla y bigote handlebar asomando en 3/4 cuando dobla
+      if (Math.abs(tilt) > 0.04) {
+        const side = tilt > 0 ? 1 : -1;
+        ctx.fillStyle = SKIN;
+        ctx.beginPath();
+        ctx.arc(side * 13, -6, 6, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+
+        // Punta rizada del bigote handlebar de Uncle Vinnie
+        ctx.fillStyle = '#2D1612';
+        ctx.beginPath();
+        ctx.ellipse(side * 16, -4, 6, 3, side * -0.25, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      // Gorro de chef blanco esponjoso estilo logo Uncle Vinnie
+      ctx.fillStyle = '#FFFDF9';
+      ctx.strokeStyle = INK;
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.arc(-11, -27, 9.5, 0, Math.PI * 2);
+      ctx.arc(0, -32, 12, 0, Math.PI * 2);
+      ctx.arc(11, -27, 9.5, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.beginPath();
+      ctx.arc(-10, -26, 8.5, 0, Math.PI * 2);
+      ctx.arc(0, -30.5, 11, 0, Math.PI * 2);
+      ctx.arc(10, -26, 8.5, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Banda del gorro con pliegues
+      ctx.fillStyle = APRON;
+      ctx.beginPath();
+      ctx.roundRect(-14, -23, 28, 8, 3);
+      ctx.fill();
+      ctx.stroke();
+      ctx.lineWidth = 1.6;
+      ctx.beginPath();
+      ctx.moveTo(-6, -22); ctx.lineTo(-6, -16);
+      ctx.moveTo(0, -22);  ctx.lineTo(0, -16);
+      ctx.moveTo(6, -22);  ctx.lineTo(6, -16);
+      ctx.stroke();
+
+      ctx.restore(); // Fin cabeza
+      ctx.restore(); // Fin cuerpo sentado
+
+      // 5. Carrocería trasera redondeada de la Vespa (en primer plano detrás del asiento)
+      // Neumático trasero ancho
+      ctx.fillStyle = '#1D1B22';
+      ctx.strokeStyle = INK;
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.roundRect(-8, 19, 16, 25, 6);
+      ctx.fill();
+      ctx.stroke();
+
+      // Cófano / guardabarros curvo verde menta vintage
+      ctx.fillStyle = PALETTE.vespaMint;
+      ctx.strokeStyle = INK;
+      ctx.lineWidth = 3.2;
+      ctx.beginPath();
+      ctx.moveTo(-23, 6);
+      ctx.quadraticCurveTo(-25, 29, -9, 33);
+      ctx.lineTo(9, 33);
+      ctx.quadraticCurveTo(25, 29, 23, 6);
+      ctx.quadraticCurveTo(0, -2, -23, 6);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+
+      // Molduras cromadas clásicas de los cófanos laterales
+      ctx.strokeStyle = PALETTE.cream;
+      ctx.lineWidth = 2.2;
+      ctx.beginPath();
+      ctx.moveTo(-19, 13);
+      ctx.lineTo(-13, 24);
+      ctx.moveTo(19, 13);
+      ctx.lineTo(13, 24);
+      ctx.stroke();
+
+      // Luz trasera roja con marco cromado y matrícula "BKLYN 57"
+      ctx.fillStyle = PALETTE.crimsonBright;
+      ctx.strokeStyle = INK;
+      ctx.lineWidth = 2.2;
+      ctx.beginPath();
+      ctx.roundRect(-4.5, 9, 9, 10, 3);
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.fillStyle = PALETTE.gold;
+      ctx.fillRect(-10, 21, 20, 7.5);
+      ctx.strokeRect(-10, 21, 20, 7.5);
+
+      // 6. Parrilla portaequipajes trasera cromada apoyada sobre el colín con las cajas atadas
+      ctx.strokeStyle = '#D9E2EC';
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.moveTo(-15, 4);
+      ctx.lineTo(-15, 0);
+      ctx.lineTo(15, 0);
+      ctx.lineTo(15, 4);
+      ctx.stroke();
+
+      const visibleBoxes = Math.min(boxCount, 4);
+      for (let b = 0; b < visibleBoxes; b++) {
+        const by = -5 - b * 5.8;
+        ctx.fillStyle = '#C49A6C';
+        ctx.strokeStyle = INK;
+        ctx.lineWidth = 2.2;
+        ctx.fillRect(-16, by, 32, 5.5);
+        ctx.strokeRect(-16, by, 32, 5.5);
+        // Hilo sisal cruzado sujetando la pila
+        ctx.strokeStyle = '#F2DEC2';
+        ctx.lineWidth = 1.4;
+        ctx.beginPath();
+        ctx.moveTo(-6, by); ctx.lineTo(-6, by + 5.5);
+        ctx.moveTo(6, by);  ctx.lineTo(6, by + 5.5);
+        ctx.stroke();
+      }
+
+      ctx.restore();
+    }
+
+    // --- MOTOR PRINCIPAL DEL JUEGO DE REPARTO ---
+    const canvas = document.getElementById('gameCanvas');
+    const ctx = canvas.getContext('2d');
+    const frame = document.getElementById('arcade-frame');
+
+    drawVintageLogo(document.getElementById('emblem-canvas').getContext('2d'), 160, 160, 150);
+
+    const hudScore = document.getElementById('hud-score');
+    const hudBoxes = document.getElementById('hud-boxes');
+    const hudBest = document.getElementById('hud-best');
+    const livesDisplay = document.getElementById('lives-display');
+    const startScreen = document.getElementById('start-screen');
+    const gameoverScreen = document.getElementById('gameover-screen');
+    const startBtn = document.getElementById('start-btn');
+    const restartBtn = document.getElementById('restart-btn');
+    const audioBtn = document.getElementById('audio-btn');
+
+    const BEST_KEY = 'uncle_vinnie_vespa_express_best_v1';
+    let bestScore = parseInt(localStorage.getItem(BEST_KEY) || '0', 10) || 0;
+
+    function syncBestUI() {
+      hudBest.textContent = bestScore;
+      document.getElementById('start-best').textContent = bestScore;
+      document.getElementById('go-best').textContent = bestScore;
+    }
+    syncBestUI();
+
+    let W = 900;
+    let H = 600;
+    let roadLeft = 220;
+    let roadRight = 680;
+    let roadWidth = 460;
+
+    function resize() {
+      const rect = frame.getBoundingClientRect();
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      W = rect.width;
+      H = rect.height;
+      canvas.width = Math.round(W * dpr);
+      canvas.height = Math.round(H * dpr);
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+      // La avenida ocupa el centro dejando aceras con casas a izquierda y derecha
+      const sideMargin = Math.max(85, W * 0.20);
+      roadLeft = sideMargin;
+      roadRight = W - sideMargin;
+      roadWidth = roadRight - roadLeft;
+
+      if (vespa) {
+        vespa.y = H - Math.max(92, H * 0.14);
+        vespa.x = Math.max(roadLeft + 26, Math.min(roadRight - 26, vespa.x));
+      }
+    }
+
+    // Estado del juego
+    let gameState = 'START'; // 'START', 'PLAYING', 'GAMEOVER'
+    let score = 0;
+    let deliveredCount = 0;
+    let streak = 0;
+    let maxStreak = 0;
+    let lives = 3;
+    let boxes = 6;
+    let roadSpeed = 330;
+    let roadScroll = 0;
+    let houses = [];
+    let traffic = [];
+    let thrownBoxes = [];
+    let particles = [];
+    let popups = [];
+    let houseSpawnTimer = 0;
+    let trafficSpawnTimer = 0;
+    let screenShake = 0;
+    let lastTime = 0;
+
+    // Sistema dinámico de clima y ciclo día/noche aleatorio (cambia cada 30 segundos)
+    const WEATHER_VARIANTS = [
+      { id: 'DAY_CLEAR',        isNight: false, rain: 0.0, snow: 0.0, label: '☀️ DÍA DESPEJADO EN BROOKLYN',           color: PALETTE.cream },
+      { id: 'DAY_LIGHT_RAIN',   isNight: false, rain: 0.4, snow: 0.0, label: '🌦️ LLUVIA SUAVE DE DÍA',                 color: '#8ED6FF' },
+      { id: 'DAY_HEAVY_RAIN',   isNight: false, rain: 1.0, snow: 0.0, label: '⛈️ LLUVIA FUERTE DE DÍA',                color: '#5AB9FF' },
+      { id: 'DAY_SNOW',         isNight: false, rain: 0.0, snow: 1.0, label: '❄️ NEVADA DE DÍA EN BROOKLYN',           color: '#FFFFFF' },
+      { id: 'NIGHT_CLEAR',      isNight: true,  rain: 0.0, snow: 0.0, label: '🌙 NOCHE DESPEJADA • FAROS ENCENDIDOS',  color: PALETTE.gold },
+      { id: 'NIGHT_LIGHT_RAIN', isNight: true,  rain: 0.4, snow: 0.0, label: '🌙🌦️ NOCHE CON LLUVIA SUAVE • FAROS',    color: '#A6DCFF' },
+      { id: 'NIGHT_HEAVY_RAIN', isNight: true,  rain: 1.0, snow: 0.0, label: '🌙⛈️ TORMENTA NOCTURNA • FAROS AL MÁXIMO', color: '#78C8FF' },
+      { id: 'NIGHT_SNOW',       isNight: true,  rain: 0.0, snow: 1.0, label: '🌙❄️ NOCHE NEVADA EN BROOKLYN • FAROS',   color: '#E8F6FF' }
+    ];
+
+    let currentWeather = WEATHER_VARIANTS[0];
+    let weatherTimer = 30.0;
+    let darknessLevel = 0;   // 0 = día, 1 = noche
+    let rainIntensity = 0;   // 0 = seco, 0.4 = suave, 1 = fuerte
+    let snowIntensity = 0;   // 0 = sin nieve, 1 = nevando
+    let raindrops = [];
+    let snowflakes = [];
+
+    // Jugador (Vespa)
+    const vespa = {
+      x: 450,
+      y: 500,
+      vx: 0,
+      tilt: 0,
+      invulnTimer: 0,
+      targetX: null
+    };
+
+    // Controles
+    const keys = { left: false, right: false };
+
+    window.addEventListener('keydown', (e) => {
+      if (e.code === 'ArrowLeft' || e.code === 'KeyA') {
+        keys.left = true;
+        vespa.targetX = null;
+      }
+      if (e.code === 'ArrowRight' || e.code === 'KeyD') {
+        keys.right = true;
+        vespa.targetX = null;
+      }
+      if (e.code === 'Space' || e.code === 'ArrowUp' || e.code === 'KeyW') {
+        if (!e.repeat) {
+          if (gameState === 'PLAYING') throwPizza();
+          else startGame();
+        }
+      }
+    });
+
+    window.addEventListener('keyup', (e) => {
+      if (e.code === 'ArrowLeft' || e.code === 'KeyA') keys.left = false;
+      if (e.code === 'ArrowRight' || e.code === 'KeyD') keys.right = false;
+    });
+
+    // Controles táctiles y ratón
+    function bindBtn(el, prop) {
+      const down = (e) => { e.preventDefault(); keys[prop] = true; vespa.targetX = null; };
+      const up = (e) => { e.preventDefault(); keys[prop] = false; };
+      el.addEventListener('touchstart', down, { passive: false });
+      el.addEventListener('touchend', up, { passive: false });
+      el.addEventListener('mousedown', down);
+      el.addEventListener('mouseup', up);
+      el.addEventListener('mouseleave', up);
+    }
+    bindBtn(document.getElementById('btn-left'), 'left');
+    bindBtn(document.getElementById('btn-right'), 'right');
+
+    const throwBtn = document.getElementById('btn-throw');
+    throwBtn.addEventListener('touchstart', (e) => { e.preventDefault(); throwPizza(); }, { passive: false });
+    throwBtn.addEventListener('mousedown', () => throwPizza());
+
+    canvas.addEventListener('pointerdown', (e) => {
+      if (gameState !== 'PLAYING') return;
+      const rect = canvas.getBoundingClientRect();
+      const px = e.clientX - rect.left;
+      if (px < roadLeft - 10 || px > roadRight + 10) {
+        throwPizza();
+      } else {
+        vespa.targetX = px;
+      }
+    });
+
+    canvas.addEventListener('pointermove', (e) => {
+      if (gameState !== 'PLAYING' || e.buttons === 0) return;
+      const rect = canvas.getBoundingClientRect();
+      const px = e.clientX - rect.left;
+      if (px >= roadLeft - 10 && px <= roadRight + 10) {
+        vespa.targetX = px;
+      }
+    });
+
+    audioBtn.addEventListener('click', () => {
+      sound.muted = !sound.muted;
+      audioBtn.textContent = sound.muted ? '🔇 MUDO' : '🔊 SFX+🎵';
+    });
+
+    startBtn.addEventListener('click', startGame);
+    restartBtn.addEventListener('click', startGame);
+
+    function updateHUD() {
+      hudScore.textContent = Math.floor(score);
+      hudBoxes.textContent = `🍕 ${boxes}`;
+      let scooters = '';
+      for (let i = 0; i < 3; i++) {
+        scooters += i < lives ? '🛵' : '🖤';
+      }
+      livesDisplay.textContent = scooters;
+    }
+
+    function spawnPopup(x, y, text, color) {
+      popups.push({ x, y, text, color, life: 0.95 });
+    }
+
+    function spawnParticles(x, y, color, count = 12) {
+      for (let i = 0; i < count; i++) {
+        const a = Math.random() * Math.PI * 2;
+        const sp = 60 + Math.random() * 180;
+        particles.push({
+          x,
+          y,
+          vx: Math.cos(a) * sp,
+          vy: Math.sin(a) * sp,
+          size: 3 + Math.random() * 4,
+          color,
+          life: 0.4 + Math.random() * 0.3
+        });
+      }
+    }
+
+    function startGame() {
+      sound.init();
+      sound.playStart();
+      sound.startItalianMusic();
+
+      score = 0;
+      deliveredCount = 0;
+      streak = 0;
+      maxStreak = 0;
+      lives = 3;
+      boxes = 6;
+      roadSpeed = 330;
+      houses = [];
+      traffic = [];
+      thrownBoxes = [];
+      particles = [];
+      popups = [];
+      houseSpawnTimer = 0.2;
+      trafficSpawnTimer = 0.9;
+
+      currentWeather = WEATHER_VARIANTS[0];
+      weatherTimer = 30.0;
+      darknessLevel = 0;
+      rainIntensity = 0;
+      snowIntensity = 0;
+      raindrops = [];
+      snowflakes = [];
+
+      vespa.x = (roadLeft + roadRight) * 0.5;
+      vespa.y = H - Math.max(92, H * 0.14);
+      vespa.vx = 0;
+      vespa.tilt = 0;
+      vespa.invulnTimer = 0;
+      vespa.targetX = null;
+
+      updateHUD();
+      gameState = 'PLAYING';
+      startScreen.classList.add('hidden');
+      gameoverScreen.classList.add('hidden');
+    }
+
+    function endGame() {
+      gameState = 'GAMEOVER';
+      sound.stopItalianMusic();
+      let isRecord = false;
+      if (score > bestScore) {
+        bestScore = Math.floor(score);
+        localStorage.setItem(BEST_KEY, String(bestScore));
+        isRecord = true;
+      }
+      syncBestUI();
+
+      document.getElementById('go-score').textContent = Math.floor(score);
+      document.getElementById('go-delivered').textContent = deliveredCount;
+      document.getElementById('go-streak').textContent = maxStreak;
+      document.getElementById('go-record-badge').style.display = isRecord ? 'inline-block' : 'none';
+
+      setTimeout(() => {
+        gameoverScreen.classList.remove('hidden');
+      }, 500);
+    }
+
+    function throwPizza() {
+      if (gameState !== 'PLAYING') return;
+      if (boxes <= 0) {
+        spawnPopup(vespa.x, vespa.y - 45, '¡SIN CAJAS! BUSCÁ UN HORNO', PALETTE.gold);
+        return;
+      }
+      boxes -= 1;
+      updateHUD();
+      sound.playThrow();
+
+      // Arroja la caja hacia la acera más cercana (izquierda o derecha)
+      const mid = (roadLeft + roadRight) * 0.5;
+      const dir = vespa.x < mid ? -1 : 1;
+      thrownBoxes.push({
+        x: vespa.x + dir * 18,
+        y: vespa.y - 10,
+        vx: dir * 560,
+        vy: -130,
+        rot: 0
+      });
+    }
+
+    // --- GENERACIÓN DE CASAS EN ACERAS Y TRÁFICO DE AVENIDA ---
+    function spawnHouse() {
+      const side = Math.random() < 0.5 ? 'left' : 'right';
+      const roll = Math.random();
+      // 52% casa con vecino esperando pedido, 22% horno pizzero de recarga, 26% edificio normal
+      const kind = roll < 0.52 ? 'order' : (roll < 0.74 ? 'reload' : 'normal');
+      houses.push({
+        side,
+        kind,
+        y: -145,
+        h: 132,
+        delivered: false,
+        reloaded: false
+      });
+    }
+
+    function spawnTraffic() {
+      // 5 posiciones cubriendo todo el ancho de la calzada, incluyendo los dos bordes
+      // y el eje central para que ningún carril sea una zona segura sin tráfico
+      const lanePositions = [
+        roadLeft + 26,
+        roadLeft + roadWidth * 0.28,
+        roadLeft + roadWidth * 0.50,
+        roadLeft + roadWidth * 0.72,
+        roadRight - 26
+      ];
+      const laneIdx = Math.floor(Math.random() * lanePositions.length);
+      const laneX = lanePositions[laneIdx];
+
+      // Evitar superponer dos vehículos muy cerca en el mismo corredor
+      for (const v of traffic) {
+        if (Math.abs(v.x - laneX) < 42 && v.y < 115) return;
+      }
+
+      const r = Math.random();
+      let type = 'car';
+      let w = 44;
+      let h = 76;
+      let speedFactor = 0.52 + Math.random() * 0.16;
+      let color = Math.random() < 0.55 ? PALETTE.taxiYellow : '#3B6E8C';
+
+      if (r < 0.25) {
+        type = 'bus';
+        w = 48;
+        h = 128;
+        speedFactor = 0.42;
+        color = PALETTE.yellowBus;
+      } else if (r < 0.48) {
+        type = 'truck';
+        w = 48;
+        h = 114;
+        speedFactor = 0.46;
+        color = PALETTE.crimson;
+      }
+
+      traffic.push({
+        x: laneX,
+        y: -h,
+        w,
+        h,
+        type,
+        color,
+        speedFactor,
+        honked: false
+      });
+    }
+
+    // --- ACTUALIZACIÓN DE FÍSICAS ---
+    function update(dt) {
+      if (screenShake > 0) {
+        screenShake = Math.max(0, screenShake - dt * 36);
+      }
+
+      for (let i = particles.length - 1; i >= 0; i--) {
+        const p = particles[i];
+        p.x += p.vx * dt;
+        p.y += p.vy * dt;
+        p.life -= dt;
+        if (p.life <= 0) particles.splice(i, 1);
+      }
+
+      for (let i = popups.length - 1; i >= 0; i--) {
+        const pop = popups[i];
+        pop.y -= 44 * dt;
+        pop.life -= dt;
+        if (pop.life <= 0) popups.splice(i, 1);
+      }
+
+      if (gameState !== 'PLAYING') return;
+
+      // Aceleración gradual de la avenida
+      roadSpeed = Math.min(590, roadSpeed + dt * 4.5);
+      roadScroll = (roadScroll + roadSpeed * dt) % 80;
+      score += dt * 12;
+      hudScore.textContent = Math.floor(score);
+
+      // Actualización aleatoria del clima cada 30 segundos (Día/Noche x Despejado/Lluvia suave/Lluvia fuerte/Nieve)
+      weatherTimer -= dt;
+      if (weatherTimer <= 0) {
+        const options = WEATHER_VARIANTS.filter(w => w.id !== currentWeather.id);
+        currentWeather = options[Math.floor(Math.random() * options.length)];
+        weatherTimer = 30.0;
+        spawnPopup(vespa.x, vespa.y - 68, currentWeather.label, currentWeather.color);
+      }
+
+      const targetDark = currentWeather.isNight ? 0.80 : 0.0;
+      const targetRain = currentWeather.rain;
+      const targetSnow = currentWeather.snow;
+
+      darknessLevel += (targetDark - darknessLevel) * Math.min(1, dt * 1.4);
+      rainIntensity += (targetRain - rainIntensity) * Math.min(1, dt * 1.6);
+      snowIntensity += (targetSnow - snowIntensity) * Math.min(1, dt * 1.6);
+
+      // Partículas de lluvia (suave o fuerte)
+      if (rainIntensity > 0.05) {
+        const desiredDrops = Math.floor(150 * rainIntensity);
+        while (raindrops.length < desiredDrops) {
+          raindrops.push({
+            x: Math.random() * (W + 140),
+            y: Math.random() * H,
+            len: 10 + rainIntensity * 14 + Math.random() * 8,
+            speed: 540 + rainIntensity * 260 + Math.random() * 180
+          });
+        }
+      }
+      for (let i = raindrops.length - 1; i >= 0; i--) {
+        const r = raindrops[i];
+        r.x -= (70 + rainIntensity * 85) * dt;
+        r.y += r.speed * dt;
+        if (r.y > H + 20 || r.x < -40) {
+          if (rainIntensity <= 0.05 || raindrops.length > Math.floor(150 * rainIntensity) + 5) {
+            raindrops.splice(i, 1);
+          } else {
+            r.x = Math.random() * (W + 140);
+            r.y = -20;
+          }
+        }
+      }
+
+      // Copos de nieve flotando suavemente
+      if (snowIntensity > 0.05) {
+        const desiredFlakes = Math.floor(115 * snowIntensity);
+        while (snowflakes.length < desiredFlakes) {
+          snowflakes.push({
+            x: Math.random() * W,
+            y: Math.random() * H,
+            r: 2 + Math.random() * 3.5,
+            speedY: 95 + Math.random() * 110,
+            driftPhase: Math.random() * Math.PI * 2
+          });
+        }
+      }
+      for (let i = snowflakes.length - 1; i >= 0; i--) {
+        const s = snowflakes[i];
+        s.driftPhase += dt * 2.4;
+        s.x += Math.sin(s.driftPhase) * 42 * dt;
+        s.y += s.speedY * dt;
+        if (s.y > H + 12) {
+          if (snowIntensity <= 0.05) {
+            snowflakes.splice(i, 1);
+          } else {
+            s.x = Math.random() * W;
+            s.y = -12;
+          }
+        }
+      }
+
+      if (vespa.invulnTimer > 0) vespa.invulnTimer -= dt;
+
+      // Movimiento lateral de la Vespa
+      const steerSpeed = 420;
+      let move = 0;
+      if (keys.left) move -= 1;
+      if (keys.right) move += 1;
+
+      if (move !== 0) {
+        vespa.vx = move * steerSpeed;
+        vespa.x += vespa.vx * dt;
+      } else if (vespa.targetX !== null) {
+        const diff = vespa.targetX - vespa.x;
+        if (Math.abs(diff) > 3) {
+          vespa.vx = Math.max(-steerSpeed * 1.3, Math.min(steerSpeed * 1.3, diff * 11));
+          vespa.x += vespa.vx * dt;
+        } else {
+          vespa.vx = 0;
+        }
+      } else {
+        vespa.vx *= 0.82;
+      }
+
+      vespa.x = Math.max(roadLeft + 24, Math.min(roadRight - 24, vespa.x));
+      vespa.tilt = (vespa.vx / steerSpeed) * 0.24;
+
+      // Generación de casas y tráfico
+      houseSpawnTimer -= dt;
+      if (houseSpawnTimer <= 0) {
+        spawnHouse();
+        houseSpawnTimer = Math.max(0.45, 0.92 - (roadSpeed - 330) / 650);
+      }
+
+      trafficSpawnTimer -= dt;
+      if (trafficSpawnTimer <= 0) {
+        spawnTraffic();
+        trafficSpawnTimer = Math.max(0.55, 1.25 - (roadSpeed - 330) / 500);
+      }
+
+      // Actualizar casas y recarga en hornos de ladrillo
+      for (let i = houses.length - 1; i >= 0; i--) {
+        const h = houses[i];
+        h.y += roadSpeed * dt;
+
+        if (h.kind === 'reload' && !h.reloaded) {
+          const nearSide = (h.side === 'left' && vespa.x < roadLeft + 62) ||
+                           (h.side === 'right' && vespa.x > roadRight - 62);
+          const nearY = Math.abs((h.y + h.h * 0.5) - vespa.y) < 62;
+          if (nearSide && nearY) {
+            h.reloaded = true;
+            boxes = Math.min(8, boxes + 4);
+            updateHUD();
+            sound.playReload();
+            spawnParticles(vespa.x, vespa.y - 20, PALETTE.gold, 14);
+            spawnPopup(vespa.x, vespa.y - 50, '+4 CAJAS DEL HORNO!', PALETTE.gold);
+          }
+        }
+
+        if (h.y > H + 160) houses.splice(i, 1);
+      }
+
+      // Actualizar cajas arrojadas hacia las casas
+      for (let i = thrownBoxes.length - 1; i >= 0; i--) {
+        const b = thrownBoxes[i];
+        b.x += b.vx * dt;
+        b.y += b.vy * dt;
+        b.rot += (b.vx > 0 ? 11 : -11) * dt;
+
+        let hitHouse = false;
+        for (const h of houses) {
+          if (h.kind === 'order' && !h.delivered) {
+            const onSide = (h.side === 'left' && b.x <= roadLeft) ||
+                           (h.side === 'right' && b.x >= roadRight);
+            if (onSide && b.y >= h.y && b.y <= h.y + h.h) {
+              h.delivered = true;
+              hitHouse = true;
+              deliveredCount += 1;
+              streak += 1;
+              if (streak > maxStreak) maxStreak = streak;
+
+              const pts = 150 + Math.min(streak * 25, 200);
+              score += pts;
+              updateHUD();
+              sound.playDelivered(streak);
+              spawnParticles(b.x, b.y, '#47E552', 16);
+              spawnPopup(b.x + (h.side === 'left' ? 45 : -45), b.y, `¡ENTREGADA! +${pts}`, '#47E552');
+              break;
+            }
+          }
+        }
+
+        if (hitHouse || b.x < -40 || b.x > W + 40) {
+          if (!hitHouse && (b.x <= roadLeft - 12 || b.x >= roadRight + 12)) {
+            streak = 0;
+            spawnParticles(b.x, b.y, PALETTE.cream, 7);
+          }
+          thrownBoxes.splice(i, 1);
+        }
+      }
+
+      // Actualizar tráfico y colisiones con la Vespa
+      for (let i = traffic.length - 1; i >= 0; i--) {
+        const v = traffic[i];
+        v.y += roadSpeed * v.speedFactor * dt;
+
+        // Bocina de advertencia cuando se acerca rápido a la Vespa
+        if (!v.honked && Math.abs(v.x - vespa.x) < 42 && v.y > vespa.y - 210 && v.y < vespa.y - 120) {
+          v.honked = true;
+          sound.playHorn();
+        }
+
+        const dx = Math.abs(v.x - vespa.x);
+        const dy = Math.abs(v.y - vespa.y);
+        if (dx < (v.w * 0.44 + 16) && dy < (v.h * 0.44 + 26) && vespa.invulnTimer <= 0) {
+          traffic.splice(i, 1);
+          lives -= 1;
+          streak = 0;
+          updateHUD();
+          vespa.invulnTimer = 1.6;
+          screenShake = 15;
+          sound.playCrash();
+          spawnParticles(vespa.x, vespa.y, PALETTE.crimsonBright, 22);
+          spawnPopup(vespa.x, vespa.y - 45, '¡CHOQUE!', PALETTE.crimsonBright);
+
+          if (lives <= 0) {
+            endGame();
+            return;
+          }
+          continue;
+        }
+
+        if (v.y > H + 160) traffic.splice(i, 1);
+      }
+    }
+
+    // --- RENDERIZADO DE LA AVENIDA Y CASAS DE BROOKLYN ---
+    function drawStreetAndBuildings(ctx) {
+      // Aceras laterales (blancas con escarcha si nieva, oscuras si llueve)
+      if (snowIntensity > 0.25) {
+        ctx.fillStyle = '#D9E4EC';
+      } else if (rainIntensity > 0.2) {
+        ctx.fillStyle = '#8A827A';
+      } else {
+        ctx.fillStyle = PALETTE.sidewalk;
+      }
+      ctx.fillRect(0, 0, roadLeft, H);
+      ctx.fillRect(roadRight, 0, W - roadRight, H);
+
+      // Bordillos de piedra
+      ctx.fillStyle = '#6E6760';
+      ctx.fillRect(roadLeft - 8, 0, 8, H);
+      ctx.fillRect(roadRight, 0, 8, H);
+
+      // Asfalto de la avenida
+      ctx.fillStyle = rainIntensity > 0.2 ? '#23222B' : (snowIntensity > 0.25 ? '#353945' : PALETTE.asphalt);
+      ctx.fillRect(roadLeft, 0, roadWidth, H);
+
+      // Reflejos sutiles de lluvia sobre el asfalto mojado
+      if (rainIntensity > 0.1) {
+        ctx.fillStyle = `rgba(140, 190, 230, ${0.09 * rainIntensity})`;
+        for (let ry = (roadScroll * 1.5) % 90; ry < H; ry += 90) {
+          ctx.fillRect(roadLeft + 24, ry, roadWidth - 48, 4);
+        }
+      }
+
+      // Acumulación ligera de nieve en los bordes del cordón cuando nieva
+      if (snowIntensity > 0.15) {
+        ctx.fillStyle = `rgba(240, 248, 255, ${0.65 * snowIntensity})`;
+        ctx.fillRect(roadLeft, 0, 9, H);
+        ctx.fillRect(roadRight - 9, 0, 9, H);
+      }
+
+      // Líneas divisorias de carriles en movimiento
+      ctx.fillStyle = PALETTE.gold;
+      const centerX = (roadLeft + roadRight) * 0.5;
+      ctx.fillRect(centerX - 3, 0, 2, H);
+      ctx.fillRect(centerX + 1, 0, 2, H);
+
+      ctx.fillStyle = 'rgba(244, 237, 226, 0.55)';
+      const lane1X = roadLeft + roadWidth * 0.25;
+      const lane3X = roadLeft + roadWidth * 0.75;
+      for (let y = roadScroll - 80; y < H; y += 80) {
+        ctx.fillRect(lane1X - 2, y, 4, 42);
+        ctx.fillRect(lane3X - 2, y, 4, 42);
+      }
+
+      // Casas Brownstone, vecinos esperando pedido y hornos pizzeros en las aceras
+      for (const h of houses) {
+        ctx.save();
+        const bw = Math.min(roadLeft - 14, 132);
+        const bx = h.side === 'left' ? roadLeft - bw - 8 : roadRight + 8;
+
+        // Fachada Brownstone
+        ctx.fillStyle = h.kind === 'reload' ? '#6E261E' : PALETTE.brick1;
+        ctx.strokeStyle = PALETTE.ink;
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        ctx.roundRect(bx, h.y, bw, h.h, 6);
+        ctx.fill();
+        ctx.stroke();
+
+        // Escalinata (stoop) hacia la acera
+        const stoopX = h.side === 'left' ? bx + bw - 14 : bx - 10;
+        ctx.fillStyle = '#8C827A';
+        ctx.fillRect(stoopX, h.y + h.h * 0.35, 24, 34);
+        ctx.strokeRect(stoopX, h.y + h.h * 0.35, 24, 34);
+
+        if (h.kind === 'order') {
+          // Casa con ventana cálida y una persona esperando su pedido en el porche
+          const porchX = h.side === 'left' ? bx + bw - 22 : bx + 22;
+          const porchY = h.y + h.h * 0.56;
+          const faceDir = h.side === 'left' ? 1 : -1;
+
+          // Ventanas iluminadas de la casa
+          ctx.fillStyle = h.delivered ? '#237A3B' : '#F7C948';
+          ctx.strokeStyle = PALETTE.ink;
+          ctx.lineWidth = 2;
+          ctx.fillRect(bx + 12, h.y + 24, 22, 24);
+          ctx.strokeRect(bx + 12, h.y + 24, 22, 24);
+          if (bw > 78) {
+            ctx.fillRect(bx + bw - 34, h.y + 24, 22, 24);
+            ctx.strokeRect(bx + bw - 34, h.y + 24, 22, 24);
+          }
+
+          // Dibujar a la persona esperando el pedido frente a la puerta
+          ctx.save();
+          ctx.translate(porchX, porchY);
+
+          // Cuerpo / suéter del vecino
+          ctx.fillStyle = h.delivered ? '#237A3B' : '#2E6F95';
+          ctx.strokeStyle = PALETTE.ink;
+          ctx.lineWidth = 2.4;
+          ctx.beginPath();
+          ctx.roundRect(-9, -4, 18, 22, 6);
+          ctx.fill();
+          ctx.stroke();
+
+          // Brazo saludando llamando al repartidor (o sosteniendo la caja si ya se entregó)
+          const waveArm = h.delivered ? 0 : Math.sin(performance.now() * 0.014) * 5;
+          ctx.strokeStyle = '#F5C49E';
+          ctx.lineWidth = 4;
+          ctx.beginPath();
+          ctx.moveTo(faceDir * 6, 0);
+          ctx.lineTo(faceDir * 15, h.delivered ? 4 : -10 + waveArm);
+          ctx.stroke();
+
+          // Cabeza y cabello del vecino
+          ctx.fillStyle = '#F5C49E';
+          ctx.strokeStyle = PALETTE.ink;
+          ctx.lineWidth = 2.2;
+          ctx.beginPath();
+          ctx.arc(0, -11, 7.5, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.stroke();
+
+          ctx.fillStyle = '#2B1810';
+          ctx.beginPath();
+          ctx.arc(0, -13.5, 7.5, Math.PI, 0);
+          ctx.fill();
+
+          if (h.delivered) {
+            // Caja de pizza recibida en sus manos
+            ctx.fillStyle = '#C49A6C';
+            ctx.fillRect(-10, 1, 20, 6);
+            ctx.strokeRect(-10, 1, 20, 6);
+          } else {
+            // Globo pequeño de pedido sobre el vecino
+            const bob = Math.sin(performance.now() * 0.01) * 2.5;
+            ctx.fillStyle = PALETTE.cream;
+            ctx.strokeStyle = PALETTE.crimson;
+            ctx.lineWidth = 2;
+            ctx.beginPath();
+            ctx.roundRect(-16, -34 + bob, 32, 15, 6);
+            ctx.fill();
+            ctx.stroke();
+            ctx.fillStyle = PALETTE.crimson;
+            ctx.font = '700 9px Oswald, sans-serif';
+            ctx.textAlign = 'center';
+            ctx.fillText('🍕 ¡AQUÍ!', 0, -23.5 + bob);
+          }
+          ctx.restore();
+
+        } else if (h.kind === 'reload') {
+          // Pequeño horno pizzero de ladrillo en la acera para recargar cajas
+          const ovenX = bx + bw * 0.5;
+          const ovenY = h.y + h.h * 0.62;
+          const ovenW = Math.min(bw - 14, 68);
+          const ovenH = 54;
+
+          ctx.save();
+          ctx.translate(ovenX, ovenY);
+
+          // Chimenea de ladrillo echando humo
+          ctx.fillStyle = '#7A271E';
+          ctx.strokeStyle = PALETTE.ink;
+          ctx.lineWidth = 2.4;
+          ctx.fillRect(-7, -ovenH - 12, 14, 16);
+          ctx.strokeRect(-7, -ovenH - 12, 14, 16);
+
+          const smokePhase = (performance.now() * 0.004) % 1;
+          ctx.fillStyle = `rgba(244, 237, 226, ${0.55 * (1 - smokePhase)})`;
+          ctx.beginPath();
+          ctx.arc(smokePhase * 8, -ovenH - 16 - smokePhase * 14, 4 + smokePhase * 5, 0, Math.PI * 2);
+          ctx.fill();
+
+          // Cúpula arqueada de ladrillo rojo del horno pizzero
+          ctx.fillStyle = '#9C3124';
+          ctx.strokeStyle = PALETTE.ink;
+          ctx.lineWidth = 2.8;
+          ctx.beginPath();
+          ctx.moveTo(-ovenW * 0.5, 16);
+          ctx.lineTo(-ovenW * 0.5, -ovenH * 0.35);
+          ctx.quadraticCurveTo(0, -ovenH * 1.15, ovenW * 0.5, -ovenH * 0.35);
+          ctx.lineTo(ovenW * 0.5, 16);
+          ctx.closePath();
+          ctx.fill();
+          ctx.stroke();
+
+          // Textura de ladrillos en el horno
+          ctx.strokeStyle = '#5C1810';
+          ctx.lineWidth = 1.6;
+          ctx.beginPath();
+          ctx.moveTo(-ovenW * 0.42, -14); ctx.lineTo(ovenW * 0.42, -14);
+          ctx.moveTo(-ovenW * 0.46, -2);  ctx.lineTo(ovenW * 0.46, -2);
+          ctx.stroke();
+
+          // Boca del horno con fuego brillante
+          const flicker = 0.85 + Math.sin(performance.now() * 0.02) * 0.15;
+          ctx.fillStyle = `rgba(255, 145, 25, ${flicker})`;
+          ctx.strokeStyle = PALETTE.ink;
+          ctx.lineWidth = 2.4;
+          ctx.beginPath();
+          ctx.arc(0, 14, ovenW * 0.28, Math.PI, 0);
+          ctx.closePath();
+          ctx.fill();
+          ctx.stroke();
+
+          ctx.fillStyle = '#FFF2A6';
+          ctx.beginPath();
+          ctx.arc(0, 14, ovenW * 0.15, Math.PI, 0);
+          ctx.fill();
+
+          // Cartelito superior "+4 🍕"
+          ctx.fillStyle = PALETTE.gold;
+          ctx.strokeStyle = PALETTE.ink;
+          ctx.lineWidth = 2;
+          ctx.beginPath();
+          ctx.roundRect(-22, 18, 44, 15, 5);
+          ctx.fill();
+          ctx.stroke();
+          ctx.fillStyle = PALETTE.ink;
+          ctx.font = '700 10px Oswald, sans-serif';
+          ctx.textAlign = 'center';
+          ctx.fillText('+4 🍕 HORNO', 0, 29);
+
+          ctx.restore();
+        } else {
+          // Ventanas iluminadas (más cálidas de noche)
+          ctx.fillStyle = darknessLevel > 0.3 ? '#F5C451' : '#24131A';
+          ctx.fillRect(bx + 16, h.y + 32, 22, 28);
+          ctx.fillRect(bx + bw - 38, h.y + 32, 22, 28);
+        }
+
+        ctx.restore();
+      }
+    }
+
+    function drawNightAndWeatherEffects(ctx) {
+      // 1. Capa de oscuridad nocturna con recorte luminoso de faros (Vespa + autos + faroles)
+      if (darknessLevel > 0.02) {
+        ctx.save();
+        ctx.fillStyle = `rgba(10, 12, 26, ${darknessLevel})`;
+        ctx.fillRect(0, 0, W, H);
+
+        // Mezcla aditiva para proyectar haces de luz reales en la noche
+        ctx.globalCompositeOperation = 'lighter';
+
+        // Haz principal del faro delantero de la Vespa de Uncle Vinnie
+        const beamLength = Math.min(340, H * 0.56);
+        const beamGrad = ctx.createLinearGradient(vespa.x, vespa.y - 34, vespa.x + vespa.tilt * 180, vespa.y - beamLength);
+        beamGrad.addColorStop(0, `rgba(255, 245, 195, ${0.72 * darknessLevel})`);
+        beamGrad.addColorStop(0.55, `rgba(255, 232, 155, ${0.28 * darknessLevel})`);
+        beamGrad.addColorStop(1, 'rgba(255, 232, 155, 0)');
+
+        ctx.fillStyle = beamGrad;
+        ctx.beginPath();
+        ctx.moveTo(vespa.x - 10, vespa.y - 34);
+        ctx.lineTo(vespa.x + 10, vespa.y - 34);
+        ctx.lineTo(vespa.x + 105 + vespa.tilt * 220, vespa.y - beamLength);
+        ctx.lineTo(vespa.x - 105 + vespa.tilt * 220, vespa.y - beamLength);
+        ctx.closePath();
+        ctx.fill();
+
+        // Halo cálido alrededor de la Vespa
+        const vHalo = ctx.createRadialGradient(vespa.x, vespa.y, 10, vespa.x, vespa.y, 85);
+        vHalo.addColorStop(0, `rgba(255, 225, 150, ${0.32 * darknessLevel})`);
+        vHalo.addColorStop(1, 'rgba(255, 225, 150, 0)');
+        ctx.fillStyle = vHalo;
+        ctx.beginPath();
+        ctx.arc(vespa.x, vespa.y, 85, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Luces traseras rojas y faros de los vehículos del tráfico en la noche
+        for (const v of traffic) {
+          const tailGlow = ctx.createRadialGradient(v.x, v.y + v.h * 0.45, 4, v.x, v.y + v.h * 0.45, 55);
+          tailGlow.addColorStop(0, `rgba(255, 55, 45, ${0.55 * darknessLevel})`);
+          tailGlow.addColorStop(1, 'rgba(255, 55, 45, 0)');
+          ctx.fillStyle = tailGlow;
+          ctx.beginPath();
+          ctx.arc(v.x, v.y + v.h * 0.45, 55, 0, Math.PI * 2);
+          ctx.fill();
+        }
+
+        // Faroles cálidos en las aceras de Brooklyn
+        for (let ly = (roadScroll * 2) % 220; ly < H; ly += 220) {
+          for (const lx of [roadLeft - 14, roadRight + 14]) {
+            const lamp = ctx.createRadialGradient(lx, ly, 4, lx, ly, 68);
+            lamp.addColorStop(0, `rgba(255, 210, 120, ${0.48 * darknessLevel})`);
+            lamp.addColorStop(1, 'rgba(255, 210, 120, 0)');
+            ctx.fillStyle = lamp;
+            ctx.beginPath();
+            ctx.arc(lx, ly, 68, 0, Math.PI * 2);
+            ctx.fill();
+          }
+        }
+
+        ctx.restore();
+      }
+
+      // 2. Gotas de lluvia diagonales (suave o fuerte) cayendo sobre Brooklyn
+      if (rainIntensity > 0.05 && raindrops.length > 0) {
+        ctx.save();
+        ctx.strokeStyle = `rgba(195, 228, 255, ${0.35 + 0.30 * rainIntensity})`;
+        ctx.lineWidth = rainIntensity > 0.6 ? 2.0 : 1.4;
+        ctx.beginPath();
+        for (const r of raindrops) {
+          ctx.moveTo(r.x, r.y);
+          ctx.lineTo(r.x - (2.2 + rainIntensity * 2.5), r.y + r.len);
+        }
+        ctx.stroke();
+        ctx.restore();
+      }
+
+      // 3. Copos de nieve cayendo sobre Brooklyn
+      if (snowIntensity > 0.05 && snowflakes.length > 0) {
+        ctx.save();
+        ctx.fillStyle = `rgba(255, 255, 255, ${0.85 * snowIntensity})`;
+        for (const s of snowflakes) {
+          ctx.beginPath();
+          ctx.arc(s.x, s.y, s.r, 0, Math.PI * 2);
+          ctx.fill();
+        }
+        ctx.restore();
+      }
+    }
+
+    function drawVehicle(ctx, v) {
+      ctx.save();
+      ctx.translate(v.x, v.y);
+      const hw = v.w * 0.5;
+      const hh = v.h * 0.5;
+
+      // Sombra
+      ctx.fillStyle = 'rgba(12, 8, 12, 0.42)';
+      ctx.beginPath();
+      ctx.roundRect(-hw + 4, -hh + 6, v.w, v.h, 10);
+      ctx.fill();
+
+      ctx.strokeStyle = PALETTE.ink;
+      ctx.lineWidth = 3;
+
+      if (v.type === 'car') {
+        // Auto clásico / Taxi NYC vista cenital
+        ctx.fillStyle = v.color;
+        ctx.beginPath();
+        ctx.roundRect(-hw, -hh, v.w, v.h, 11);
+        ctx.fill();
+        ctx.stroke();
+
+        // Parabrisas y luneta
+        ctx.fillStyle = '#2B3A4A';
+        ctx.fillRect(-hw + 6, -hh + 14, v.w - 12, 13);
+        ctx.fillRect(-hw + 6, hh - 24, v.w - 12, 10);
+
+        // Cartel TAXI en el techo si es amarillo
+        if (v.color === PALETTE.taxiYellow) {
+          ctx.fillStyle = PALETTE.ink;
+          ctx.fillRect(-12, -3, 24, 7);
+          ctx.fillStyle = PALETTE.cream;
+          ctx.fillRect(-9, -1.5, 18, 4);
+        }
+
+        // Luces traseras rojas
+        ctx.fillStyle = PALETTE.crimsonBright;
+        ctx.fillRect(-hw + 4, hh - 4, 9, 4);
+        ctx.fillRect(hw - 13, hh - 4, 9, 4);
+
+      } else if (v.type === 'bus') {
+        // Bus escolar amarillo de Brooklyn
+        ctx.fillStyle = v.color;
+        ctx.beginPath();
+        ctx.roundRect(-hw, -hh, v.w, v.h, 9);
+        ctx.fill();
+        ctx.stroke();
+
+        // Franjas negras laterales y escotillas del techo
+        ctx.fillStyle = PALETTE.ink;
+        ctx.fillRect(-hw, -hh + 22, 4, v.h - 36);
+        ctx.fillRect(hw - 4, -hh + 22, 4, v.h - 36);
+
+        ctx.fillStyle = '#F7D36F';
+        ctx.strokeRect(-14, -26, 28, 22);
+        ctx.strokeRect(-14, 8, 28, 22);
+
+        // Cartel SCHOOL BUS atrás
+        ctx.fillStyle = PALETTE.ink;
+        ctx.fillRect(-hw + 6, hh - 16, v.w - 12, 11);
+        ctx.fillStyle = PALETTE.gold;
+        ctx.font = '700 8px Oswald, sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText('BROOKLYN BUS', 0, hh - 8);
+
+      } else {
+        // Camión de reparto pesado
+        // Cabina delantera
+        ctx.fillStyle = PALETTE.crimson;
+        ctx.beginPath();
+        ctx.roundRect(-hw + 2, -hh, v.w - 4, 28, 7);
+        ctx.fill();
+        ctx.stroke();
+
+        // Caja de carga blanca/crema con franja roja
+        ctx.fillStyle = PALETTE.cream;
+        ctx.beginPath();
+        ctx.roundRect(-hw, -hh + 24, v.w, v.h - 24, 5);
+        ctx.fill();
+        ctx.stroke();
+
+        ctx.fillStyle = PALETTE.crimsonBright;
+        ctx.fillRect(-hw + 3, -hh + 34, v.w - 6, 10);
+      }
+
+      ctx.restore();
+    }
+
+    // --- BUCLE PRINCIPAL ---
+    function render() {
+      ctx.save();
+
+      if (screenShake > 0) {
+        ctx.translate((Math.random() - 0.5) * screenShake, (Math.random() - 0.5) * screenShake);
+      }
+
+      drawStreetAndBuildings(ctx);
+
+      // Dibujar vehículos del tráfico
+      for (const v of traffic) {
+        drawVehicle(ctx, v);
+      }
+
+      // Dibujar cajas de pizza volando hacia las casas
+      for (const b of thrownBoxes) {
+        ctx.save();
+        ctx.translate(b.x, b.y);
+        ctx.rotate(b.rot);
+        ctx.fillStyle = '#C49A6C';
+        ctx.strokeStyle = PALETTE.ink;
+        ctx.lineWidth = 2.5;
+        ctx.fillRect(-15, -15, 30, 30);
+        ctx.strokeRect(-15, -15, 30, 30);
+        // Sello rojo Uncle Vinnie e hilo sisal
+        ctx.beginPath();
+        ctx.arc(0, 0, 8, 0, Math.PI * 2);
+        ctx.fillStyle = PALETTE.crimson;
+        ctx.fill();
+        ctx.strokeStyle = '#F4EDE2';
+        ctx.lineWidth = 1.6;
+        ctx.beginPath();
+        ctx.moveTo(-15, 0); ctx.lineTo(15, 0);
+        ctx.moveTo(0, -15); ctx.lineTo(0, 15);
+        ctx.stroke();
+        ctx.restore();
+      }
+
+      // Dibujar a Uncle Vinnie en su Vespa
+      const speedBob = Math.sin(performance.now() * 0.035) * 1.6;
+      drawVinnieOnVespa(ctx, vespa.x, vespa.y, vespa.tilt, speedBob, boxes, vespa.invulnTimer > 0);
+
+      // Efectos de noche (faros encendidos) y lluvia en Brooklyn
+      drawNightAndWeatherEffects(ctx);
+
+      // Partículas
+      for (const p of particles) {
+        ctx.fillStyle = p.color;
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      // Textos flotantes
+      for (const pop of popups) {
+        ctx.save();
+        ctx.font = '700 17px Oswald, sans-serif';
+        ctx.textAlign = 'center';
+        ctx.lineWidth = 4;
+        ctx.strokeStyle = PALETTE.ink;
+        ctx.strokeText(pop.text, pop.x, pop.y);
+        ctx.fillStyle = pop.color;
+        ctx.fillText(pop.text, pop.x, pop.y);
+        ctx.restore();
+      }
+
+      ctx.restore();
+    }
+
+    function gameLoop(ts) {
+      if (!lastTime) lastTime = ts;
+      const dt = Math.min((ts - lastTime) / 1000, 0.05);
+      lastTime = ts;
+
+      update(dt);
+      render();
+      requestAnimationFrame(gameLoop);
+    }
+
+    window.addEventListener('resize', resize);
+    window.onload = () => {
+      resize();
+      requestAnimationFrame(gameLoop);
+    };
+  </script>
+</body>
+</html>

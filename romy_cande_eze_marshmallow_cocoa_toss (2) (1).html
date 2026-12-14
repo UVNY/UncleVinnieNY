@@ -1,0 +1,2699 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Romy, Cande & Eze: Marshmallow Cocoa Toss</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@700;800&family=Fredoka:wght@500;600;700&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --cocoa-dark: #22100B;
+      --cocoa-mid: #4A2318;
+      --xmas-red: #B81D24;
+      --xmas-red-bright: #E02830;
+      --xmas-green: #166534;
+      --xmas-gold: #F5C342;
+      --cream: #FAF4E8;
+      --ink: #170B09;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      user-select: none;
+      -webkit-user-select: none;
+      touch-action: none;
+    }
+
+    html, body {
+      width: 100%;
+      height: 100%;
+      background-color: #120705;
+      font-family: 'Fredoka', sans-serif;
+      overflow: hidden;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      color: var(--cream);
+    }
+
+    #arcade-stage {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      max-width: 1040px;
+      max-height: 100vh;
+      background: var(--cocoa-dark);
+      border-left: 4px solid var(--xmas-gold);
+      border-right: 4px solid var(--xmas-gold);
+      box-shadow: 0 25px 80px rgba(0, 0, 0, 0.94);
+      overflow: hidden;
+    }
+
+    canvas#gameCanvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+    }
+
+    /* HUD Superior Festivo */
+    #hud {
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 100%;
+      padding: 12px 16px;
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 10px;
+      z-index: 12;
+      pointer-events: none;
+    }
+
+    .hud-pill {
+      background: rgba(34, 16, 11, 0.9);
+      border: 2.5px solid var(--xmas-gold);
+      border-radius: 16px;
+      padding: 6px 14px;
+      box-shadow: 0 4px 0 rgba(0, 0, 0, 0.65);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      backdrop-filter: blur(4px);
+    }
+
+    .hud-label {
+      font-family: 'Cinzel', serif;
+      font-size: 0.68rem;
+      letter-spacing: 1px;
+      color: var(--xmas-gold);
+      text-transform: uppercase;
+    }
+
+    .hud-val {
+      font-size: 1.4rem;
+      font-weight: 700;
+      color: var(--cream);
+      line-height: 1.15;
+    }
+
+    #shots-row {
+      font-size: 0.92rem;
+      margin-top: 2px;
+      letter-spacing: 1px;
+    }
+
+    .hud-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      pointer-events: auto;
+    }
+
+    .hud-btn {
+      background: var(--xmas-red);
+      border: 2.5px solid var(--xmas-gold);
+      border-radius: 14px;
+      padding: 8px 12px;
+      color: var(--cream);
+      font-family: 'Cinzel', serif;
+      font-size: 0.78rem;
+      font-weight: 700;
+      cursor: pointer;
+      box-shadow: 0 4px 0 rgba(0, 0, 0, 0.65);
+    }
+
+    .hud-btn:active {
+      transform: translateY(2px);
+    }
+
+    /* Controles táctiles inferiores en móvil */
+    #mobile-controls {
+      position: absolute;
+      bottom: 14px;
+      left: 14px;
+      right: 14px;
+      display: none;
+      justify-content: space-between;
+      align-items: flex-end;
+      z-index: 18;
+      pointer-events: none;
+    }
+
+    .pad-group {
+      display: flex;
+      gap: 8px;
+      pointer-events: auto;
+    }
+
+    .pad-btn {
+      pointer-events: auto;
+      width: 56px;
+      height: 54px;
+      border-radius: 16px;
+      background: rgba(250, 244, 232, 0.92);
+      border: 3px solid var(--xmas-red);
+      box-shadow: 0 5px 0 var(--ink);
+      color: var(--xmas-red);
+      font-size: 1.35rem;
+      font-weight: 700;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+    }
+
+    .launch-btn {
+      pointer-events: auto;
+      height: 56px;
+      padding: 0 20px;
+      border-radius: 16px;
+      background: linear-gradient(180deg, #F7CE5B, #D99B1E);
+      border: 3px solid #FFF5D6;
+      box-shadow: 0 5px 0 #6B4605;
+      color: #1A0A05;
+      font-family: 'Cinzel', serif;
+      font-size: 0.92rem;
+      font-weight: 800;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+    }
+
+    .pad-btn:active, .launch-btn:active {
+      transform: translateY(3px);
+    }
+
+    /* Modales de Inicio y Game Over */
+    .overlay {
+      position: absolute;
+      inset: 0;
+      background: rgba(18, 7, 5, 0.85);
+      backdrop-filter: blur(5px);
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      padding: 16px;
+      z-index: 30;
+      overflow-y: auto;
+    }
+
+    .overlay.hidden {
+      display: none;
+    }
+
+    .modal-card {
+      background: linear-gradient(180deg, #3A1B12 0%, #220F0A 100%);
+      border: 4px solid var(--xmas-gold);
+      border-radius: 24px;
+      padding: 20px 24px;
+      max-width: 565px;
+      width: 100%;
+      text-align: center;
+      box-shadow: 0 14px 0 #0B0403, 0 28px 65px rgba(0, 0, 0, 0.9);
+    }
+
+    .holiday-badge {
+      display: inline-block;
+      background: var(--xmas-red);
+      border: 2px solid var(--xmas-gold);
+      color: var(--xmas-gold);
+      font-family: 'Cinzel', serif;
+      font-size: 0.74rem;
+      padding: 4px 14px;
+      border-radius: 99px;
+      letter-spacing: 1.4px;
+      margin-bottom: 6px;
+    }
+
+    .modal-title {
+      font-family: 'Cinzel', serif;
+      font-size: 1.68rem;
+      color: var(--cream);
+      text-shadow: 0 3px 0 #0B0403;
+      line-height: 1.15;
+      margin-bottom: 8px;
+    }
+
+    #trio-preview-canvas {
+      width: 320px;
+      height: 150px;
+      margin: 4px auto 10px auto;
+      display: block;
+      border-radius: 16px;
+      background: rgba(255, 255, 255, 0.05);
+      border: 2px solid rgba(245, 195, 66, 0.35);
+    }
+
+    .rules-box {
+      background: rgba(15, 6, 4, 0.65);
+      border: 2px solid rgba(245, 195, 66, 0.35);
+      border-radius: 16px;
+      padding: 10px 14px;
+      margin-bottom: 12px;
+      text-align: left;
+      font-size: 0.87rem;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      line-height: 1.35;
+    }
+
+    .rule-item {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .pill-tag {
+      background: var(--xmas-green);
+      color: var(--xmas-gold);
+      font-family: 'Cinzel', serif;
+      font-size: 0.69rem;
+      font-weight: 700;
+      padding: 3px 8px;
+      border-radius: 8px;
+      min-width: 84px;
+      text-align: center;
+    }
+
+    .btn-action {
+      background: linear-gradient(180deg, #F7CE5B, #D99B1E);
+      color: #1A0A05;
+      border: 3px solid #FFF5D6;
+      border-radius: 16px;
+      padding: 13px 24px;
+      width: 100%;
+      font-family: 'Cinzel', serif;
+      font-size: 1.2rem;
+      font-weight: 800;
+      letter-spacing: 1px;
+      cursor: pointer;
+      box-shadow: 0 6px 0 #6B4605;
+    }
+
+    .btn-action:hover {
+      filter: brightness(1.06);
+    }
+
+    .btn-action:active {
+      transform: translateY(3px);
+      box-shadow: 0 3px 0 #6B4605;
+    }
+
+    .record-line {
+      margin-top: 10px;
+      font-family: 'Cinzel', serif;
+      font-size: 0.85rem;
+      color: var(--xmas-gold);
+    }
+
+    .stats-box {
+      background: rgba(15, 6, 4, 0.75);
+      border: 2px solid var(--xmas-gold);
+      border-radius: 16px;
+      padding: 12px 16px;
+      margin: 12px 0 14px 0;
+    }
+
+    .big-score {
+      font-size: 2.5rem;
+      font-weight: 700;
+      color: var(--xmas-gold);
+      line-height: 1.1;
+    }
+
+    @media (pointer: coarse), (max-width: 720px) {
+      #mobile-controls { display: flex; }
+      .modal-title { font-size: 1.35rem; }
+      #trio-preview-canvas { width: 265px; height: 125px; }
+    }
+  </style>
+</head>
+<body>
+  <div id="arcade-stage">
+    <canvas id="gameCanvas"></canvas>
+
+    <!-- HUD Superior -->
+    <div id="hud">
+      <div class="hud-pill">
+        <span class="hud-label">Puntos de Cocoa</span>
+        <span class="hud-val" id="hud-score">0</span>
+        <div id="shots-row">☁️☁️☁️☁️☁️</div>
+      </div>
+
+      <div class="hud-pill">
+        <span class="hud-label">Embocados</span>
+        <span class="hud-val" id="hud-embocados">0</span>
+        <div id="level-badge" style="font-size:0.72rem; color:#F5C342; font-weight:700; margin-top:2px;">NIVEL 1</div>
+      </div>
+
+      <div class="hud-actions">
+        <div class="hud-pill" style="pointer-events:none;">
+          <span class="hud-label">Récord</span>
+          <span class="hud-val" id="hud-best">0</span>
+        </div>
+        <button class="hud-btn" id="audio-btn">🔊 MÚSICA</button>
+      </div>
+    </div>
+
+    <!-- Controles táctiles -->
+    <div id="mobile-controls">
+      <div class="pad-group">
+        <button class="pad-btn" id="btn-left">◀</button>
+        <button class="pad-btn" id="btn-right">▶</button>
+      </div>
+      <button class="launch-btn" id="btn-launch">🚀 IMPULSAR TIRO</button>
+    </div>
+
+    <!-- Pantalla de Inicio -->
+    <div id="start-screen" class="overlay">
+      <div class="modal-card">
+        <div class="holiday-badge">UGLY SWEATER HOLIDAY EDITION</div>
+        <h1 class="modal-title">Romy, Cande & Eze:<br>Marshmallow Cocoa Toss</h1>
+
+        <canvas id="trio-preview-canvas" width="640" height="300"></canvas>
+
+        <div class="rules-box">
+          <div class="rule-item">
+            <span class="pill-tag">APUNTAR</span>
+            <span>Mové al equipo (<strong>◀ ▶ / A D</strong> o arrastrando) y mantené <strong>ESPACIO / CLIC</strong> para cargar potencia.</span>
+          </div>
+          <div class="rule-item">
+            <span class="pill-tag" style="background:#B81D24;">4 TAZAS COCOA</span>
+            <span>Embocá en las tazas según dificultad: <strong>+100</strong> (cerca), <strong>+200</strong> (media), <strong>+350</strong> (lejana) y <strong>+500</strong> (estante alto).</span>
+          </div>
+          <div class="rule-item">
+            <span class="pill-tag" style="background:#0284C7;">SABORES</span>
+            <span>Malvavisco <strong>Blanco (x1)</strong>, <strong>Rosa Fresa (x2)</strong> y <strong>Celeste Menta (x3)</strong>. ¡Cada acierto devuelve el tiro!</span>
+          </div>
+        </div>
+
+        <button class="btn-action" id="start-btn">¡EMBOCAR EN LA COCOA!</button>
+        <div class="record-line">RÉCORD NAVIDEÑO: <span id="start-best">0</span> PTS</div>
+      </div>
+    </div>
+
+    <!-- Pantalla de Game Over -->
+    <div id="gameover-screen" class="overlay hidden">
+      <div class="modal-card">
+        <div class="holiday-badge">COCOA CALIENTE • FIN DE RONDA</div>
+        <h2 class="modal-title">¡Se Acabaron los Malvaviscos!</h2>
+        <p style="color:#E2E8F0; font-size:0.92rem;">¡Eze, Romy y Cande ya tienen listo el frasco para otra tanda!</p>
+
+        <div class="stats-box">
+          <div class="hud-label">Puntuación Final</div>
+          <div class="big-score" id="go-score">0</div>
+          <div id="go-record-tag" style="display:none; background:#B81D24; color:#F5C342; font-family:'Cinzel',serif; font-size:0.78rem; padding:3px 12px; border-radius:99px; margin-top:6px;">
+            ★ ¡NUEVO RÉCORD DE COCOA! ★
+          </div>
+          <div style="margin-top:10px; font-size:0.9rem; color:#CBD5E1;">
+            ☕ Embocados: <strong id="go-embocados">0</strong> &nbsp;|&nbsp; 🔥 Racha máx: <strong id="go-streak">0</strong>
+          </div>
+        </div>
+
+        <button class="btn-action" id="restart-btn">VOLVER A LANZAR</button>
+        <div class="record-line">MEJOR MARCA: <span id="go-best">0</span> PTS</div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    /**
+     * =========================================================================
+     * ROMY, CANDE & EZE: MARSHMALLOW COCOA TOSS
+     * Juego navideño de puntería parabólica: Eze, Romy y Cande impulsan
+     * malvaviscos blancos (x1), rosas (x2) y celestes (x3) con su cama elástica
+     * de bastones de caramelo para embocarlos en 4 tazas de cocoa caliente
+     * ubicadas a distintas distancias y alturas (+100, +200, +350, +500 pts).
+     * =========================================================================
+     */
+
+    const PALETTE = {
+      wallTop: '#24110C',
+      wallMid: '#3B1B13',
+      woodFloor: '#4E2618',
+      woodPlank: '#693422',
+      red: '#B81D24',
+      redBright: '#E02830',
+      green: '#166534',
+      greenBright: '#22C55E',
+      gold: '#F5C342',
+      cream: '#FAF4E8',
+      cocoaMug: '#991B1B',
+      cocoaLiquid: '#3E1A0E',
+      cocoaFoam: '#7C432B',
+      ink: '#160A08'
+    };
+
+    // Tipos de malvavisco con su color, etiqueta y multiplicador de puntaje
+    const MARSHMALLOW_FLAVORS = [
+      { id: 'white', label: 'BLANCO x1',  mult: 1, body: '#FFFDF9', top: '#F1F5F9', cheek: '#FDA4AF', badgeBg: '#475569' },
+      { id: 'pink',  label: 'ROSA x2',    mult: 2, body: '#F9A8D4', top: '#FCE7F3', cheek: '#E11D48', badgeBg: '#BE185D' },
+      { id: 'blue',  label: 'CELESTE x3', mult: 3, body: '#7DD3FC', top: '#E0F2FE', cheek: '#0284C7', badgeBg: '#0369A1' }
+    ];
+
+    // --- AUDIO NAVIDEÑO SINTETIZADO ---
+    class CocoaAudioEngine {
+      constructor() {
+        this.ctx = null;
+        this.muted = false;
+        this.timer = null;
+        this.step = 0;
+        this.notes = [
+          659.25, 659.25, 659.25, 0, 659.25, 659.25, 659.25, 0,
+          659.25, 783.99, 523.25, 587.33, 659.25, 0, 0, 0,
+          698.46, 698.46, 698.46, 698.46, 698.46, 659.25, 659.25, 659.25,
+          659.25, 587.33, 587.33, 659.25, 587.33, 0, 783.99, 0
+        ];
+      }
+
+      init() {
+        if (!this.ctx) {
+          const AC = window.AudioContext || window.webkitAudioContext;
+          if (AC) this.ctx = new AC();
+        }
+        if (this.ctx && this.ctx.state === 'suspended') {
+          this.ctx.resume();
+        }
+      }
+
+      startMusic() {
+        this.init();
+        if (this.timer) return;
+        this.step = 0;
+        this.timer = setInterval(() => {
+          if (this.muted || gameState !== 'PLAYING') return;
+          const f = this.notes[this.step % this.notes.length];
+          if (f > 0) this.playTone(f, 'triangle', 0.16, 0, 0.042);
+          this.step++;
+        }, 190);
+      }
+
+      stopMusic() {
+        if (this.timer) {
+          clearInterval(this.timer);
+          this.timer = null;
+        }
+      }
+
+      playTone(freq, type, dur, delay = 0, vol = 0.14, slide = null) {
+        if (this.muted || !freq) return;
+        this.init();
+        if (!this.ctx) return;
+        const now = this.ctx.currentTime + delay;
+        const osc = this.ctx.createOscillator();
+        const gain = this.ctx.createGain();
+        osc.type = type;
+        osc.frequency.setValueAtTime(freq, now);
+        if (slide) osc.frequency.exponentialRampToValueAtTime(slide, now + dur);
+        gain.gain.setValueAtTime(vol, now);
+        gain.gain.exponentialRampToValueAtTime(0.0008, now + dur);
+        osc.connect(gain);
+        gain.connect(this.ctx.destination);
+        osc.start(now);
+        osc.stop(now + dur);
+      }
+
+      playLaunch(powerRatio) {
+        const base = 280 + powerRatio * 220;
+        this.playTone(base, 'sine', 0.18, 0, 0.18, base * 1.65);
+      }
+
+      playSplashScore(mult) {
+        this.playTone(523.25, 'triangle', 0.10, 0.00, 0.16);
+        this.playTone(659.25, 'triangle', 0.10, 0.06, 0.16);
+        this.playTone(783.99, 'sine',     0.20, 0.12, 0.20);
+        if (mult >= 2) this.playTone(1046.50, 'sine', 0.24, 0.18, 0.18);
+        if (mult >= 3) this.playTone(1318.51, 'sine', 0.28, 0.24, 0.18);
+      }
+
+      playRimBounce() {
+        this.playTone(420, 'triangle', 0.08, 0, 0.12, 310);
+      }
+
+      playMiss() {
+        this.playTone(230, 'sawtooth', 0.22, 0.00, 0.14, 110);
+      }
+    }
+
+    const audio = new CocoaAudioEngine();
+
+    // =========================================================================
+    // DIBUJO DE LOS 3 PERSONAJES: EZE, ROMY Y CANDE CON UGLY SWEATERS
+    // =========================================================================
+
+    function drawEzeCharacter(ctx, x, y, scale, bob = 0, holdingTrampoline = true) {
+      const INK = PALETTE.ink;
+      const SKIN = '#EBC09E';
+      const BEARD = '#231410';
+      const JEANS = '#2B4C7E';
+      const BOOTS = '#5C2C16';
+
+      ctx.save();
+      ctx.translate(x, y + bob);
+      ctx.scale(scale, scale);
+      ctx.lineCap = 'round';
+      ctx.lineJoin = 'round';
+
+      ctx.fillStyle = 'rgba(15, 6, 4, 0.36)';
+      ctx.beginPath();
+      ctx.ellipse(0, 76, 32, 7, 0, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.fillStyle = JEANS;
+      ctx.strokeStyle = INK;
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.roundRect(-18, 26, 15, 34, 5);
+      ctx.roundRect(3, 26, 15, 34, 5);
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.strokeStyle = '#1B3254';
+      ctx.lineWidth = 1.8;
+      ctx.beginPath();
+      ctx.moveTo(-10.5, 30); ctx.lineTo(-10.5, 56);
+      ctx.moveTo(10.5, 30);  ctx.lineTo(10.5, 56);
+      ctx.stroke();
+
+      ctx.fillStyle = BOOTS;
+      ctx.strokeStyle = INK;
+      ctx.lineWidth = 2.8;
+      ctx.beginPath();
+      ctx.roundRect(-20, 56, 18, 16, 5);
+      ctx.roundRect(2, 56, 18, 16, 5);
+      ctx.fill();
+      ctx.stroke();
+      ctx.fillStyle = '#C98A42';
+      ctx.fillRect(-19, 68, 16, 4);
+      ctx.fillRect(3, 68, 16, 4);
+
+      ctx.fillStyle = '#155E31';
+      ctx.strokeStyle = INK;
+      ctx.lineWidth = 3.2;
+      ctx.beginPath();
+      ctx.moveTo(-26, -16);
+      ctx.lineTo(26, -16);
+      ctx.lineTo(22, 28);
+      ctx.lineTo(-22, 28);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.fillStyle = PALETTE.redBright;
+      ctx.fillRect(-23, -3, 46, 13);
+      ctx.fillStyle = PALETTE.gold;
+      for (let zx = -18; zx <= 14; zx += 8) {
+        ctx.fillRect(zx, -8, 4, 4);
+        ctx.fillRect(zx + 2, 12, 4, 4);
+      }
+      ctx.fillStyle = '#8C522B';
+      ctx.beginPath();
+      ctx.arc(0, 3.5, 5, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = '#FF2A2A';
+      ctx.beginPath();
+      ctx.arc(0, 4.5, 2.2, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.fillStyle = PALETTE.redBright;
+      ctx.beginPath();
+      ctx.roundRect(-14, -19, 28, 7, 3);
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.fillStyle = '#155E31';
+      ctx.strokeStyle = INK;
+      ctx.lineWidth = 3;
+      if (holdingTrampoline) {
+        ctx.beginPath();
+        ctx.roundRect(-33, -13, 12, 24, 6);
+        ctx.fill();
+        ctx.stroke();
+        ctx.beginPath();
+        ctx.roundRect(21, -13, 15, 22, 6);
+        ctx.fill();
+        ctx.stroke();
+
+        ctx.fillStyle = SKIN;
+        ctx.beginPath();
+        ctx.arc(-27, 12, 5.5, 0, Math.PI * 2);
+        ctx.arc(33, 10, 6, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+      }
+
+      ctx.fillStyle = SKIN;
+      ctx.fillRect(-8, -24, 16, 7);
+
+      ctx.fillStyle = SKIN;
+      ctx.strokeStyle = INK;
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.roundRect(-16, -48, 32, 28, 12);
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.fillStyle = BEARD;
+      ctx.beginPath();
+      ctx.moveTo(-16, -38);
+      ctx.quadraticCurveTo(-17, -53, 0, -53);
+      ctx.quadraticCurveTo(17, -53, 16, -38);
+      ctx.quadraticCurveTo(10, -45, 0, -45);
+      ctx.quadraticCurveTo(-10, -45, -16, -38);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.fillStyle = BEARD;
+      ctx.beginPath();
+      ctx.moveTo(-16, -34);
+      ctx.lineTo(-16, -24);
+      ctx.quadraticCurveTo(0, -14, 16, -24);
+      ctx.lineTo(16, -34);
+      ctx.lineTo(11, -34);
+      ctx.quadraticCurveTo(0, -29, -11, -34);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.fillStyle = '#FFFFFF';
+      ctx.beginPath();
+      ctx.arc(0, -27.5, 5.5, 0.05 * Math.PI, 0.95 * Math.PI);
+      ctx.fill();
+
+      ctx.strokeStyle = INK;
+      ctx.lineWidth = 2.2;
+      ctx.beginPath();
+      ctx.moveTo(-10, -39); ctx.lineTo(-4, -38);
+      ctx.moveTo(4, -38);   ctx.lineTo(10, -39);
+      ctx.stroke();
+
+      ctx.fillStyle = '#2B1610';
+      ctx.beginPath();
+      ctx.arc(-6.5, -35.5, 2.3, 0, Math.PI * 2);
+      ctx.arc(6.5, -35.5, 2.3, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.restore();
+    }
+
+    function drawRomyCharacter(ctx, x, y, scale, bob = 0) {
+      const INK = PALETTE.ink;
+      const SKIN = '#F8D1B4';
+      const BLONDE = '#E8C278';
+      const BLONDE_LIGHT = '#F7DF9E';
+
+      ctx.save();
+      ctx.translate(x, y + bob);
+      ctx.scale(scale, scale);
+      ctx.lineCap = 'round';
+      ctx.lineJoin = 'round';
+
+      ctx.fillStyle = 'rgba(15, 6, 4, 0.34)';
+      ctx.beginPath();
+      ctx.ellipse(0, 72, 26, 6, 0, 0, Math.PI * 2);
+      ctx.fill();
+
+      const tailWave = Math.sin(performance.now() * 0.008) * 4;
+      ctx.fillStyle = BLONDE;
+      ctx.strokeStyle = INK;
+      ctx.lineWidth = 2.8;
+      ctx.beginPath();
+      ctx.moveTo(-4, -44);
+      ctx.bezierCurveTo(-18, -58 + tailWave * 0.4, -27, -42 + tailWave, -21, -16 + tailWave);
+      ctx.quadraticCurveTo(-14, -13 + tailWave, -11, -30);
+      ctx.quadraticCurveTo(-9, -39, 3, -44);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.strokeStyle = BLONDE_LIGHT;
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(-5, -44);
+      ctx.quadraticCurveTo(-19, -44 + tailWave * 0.6, -17, -22 + tailWave * 0.8);
+      ctx.stroke();
+
+      ctx.fillStyle = PALETTE.redBright;
+      ctx.strokeStyle = INK;
+      ctx.lineWidth = 2.2;
+      ctx.beginPath();
+      ctx.arc(-1, -44, 4.3, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.fillStyle = SKIN;
+      ctx.lineWidth = 2.6;
+      ctx.beginPath();
+      ctx.roundRect(-13, 28, 10, 14, 4);
+      ctx.roundRect(3, 28, 10, 14, 4);
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.fillStyle = '#F5EFE6';
+      ctx.beginPath();
+      ctx.roundRect(-13.5, 37, 11, 22, 4);
+      ctx.roundRect(2.5, 37, 11, 22, 4);
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.fillStyle = PALETTE.redBright;
+      ctx.fillRect(-13.5, 37.5, 11, 3.5);
+      ctx.strokeRect(-13.5, 37.5, 11, 3.5);
+      ctx.fillRect(2.5, 37.5, 11, 3.5);
+      ctx.strokeRect(2.5, 37.5, 11, 3.5);
+
+      ctx.fillStyle = '#6B3B1E';
+      ctx.beginPath();
+      ctx.roundRect(-15, 57, 13.5, 13, 4.5);
+      ctx.roundRect(1.5, 57, 13.5, 13, 4.5);
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.fillStyle = '#232634';
+      ctx.strokeStyle = INK;
+      ctx.lineWidth = 2.8;
+      ctx.beginPath();
+      ctx.moveTo(-16.5, 14);
+      ctx.lineTo(16.5, 14);
+      ctx.lineTo(24.5, 33);
+      ctx.quadraticCurveTo(0, 36, -24.5, 33);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.strokeStyle = '#0F111A';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(-10, 15); ctx.lineTo(-15.5, 33.5);
+      ctx.moveTo(-3.5, 15); ctx.lineTo(-5, 34.5);
+      ctx.moveTo(3.5, 15); ctx.lineTo(5, 34.5);
+      ctx.moveTo(10, 15); ctx.lineTo(15.5, 33.5);
+      ctx.stroke();
+
+      ctx.strokeStyle = PALETTE.redBright;
+      ctx.lineWidth = 1.8;
+      ctx.beginPath();
+      ctx.moveTo(-22.5, 30);
+      ctx.quadraticCurveTo(0, 33, 22.5, 30);
+      ctx.stroke();
+
+      ctx.fillStyle = PALETTE.red;
+      ctx.strokeStyle = INK;
+      ctx.lineWidth = 2.8;
+      ctx.beginPath();
+      ctx.roundRect(-17.5, -10, 35, 26, 9);
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.fillStyle = '#22C55E';
+      ctx.beginPath();
+      ctx.moveTo(0, -6);
+      ctx.lineTo(-7, 6);
+      ctx.lineTo(7, 6);
+      ctx.closePath();
+      ctx.fill();
+      ctx.fillStyle = PALETTE.gold;
+      ctx.beginPath();
+      ctx.arc(0, -7, 2.2, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.fillStyle = PALETTE.red;
+      ctx.strokeStyle = INK;
+      ctx.lineWidth = 2.6;
+      ctx.beginPath();
+      ctx.roundRect(-24, -5, 9, 17, 4);
+      ctx.roundRect(15, -5, 9, 17, 4);
+      ctx.fill();
+      ctx.stroke();
+      ctx.fillStyle = SKIN;
+      ctx.beginPath();
+      ctx.arc(-19.5, 12, 4.5, 0, Math.PI * 2);
+      ctx.arc(19.5, 12, 4.5, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.fillStyle = SKIN;
+      ctx.fillRect(-4.5, -16, 9, 6);
+      ctx.beginPath();
+      ctx.arc(0, -28, 15.5, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.fillStyle = BLONDE;
+      ctx.beginPath();
+      ctx.arc(0, -31, 16, Math.PI * 1.02, Math.PI * 1.98);
+      ctx.quadraticCurveTo(11, -24, 15.5, -19);
+      ctx.quadraticCurveTo(8, -28, 0, -35);
+      ctx.quadraticCurveTo(-8, -28, -15.5, -19);
+      ctx.quadraticCurveTo(-11, -24, -16, -31);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.fillStyle = '#FFFFFF';
+      ctx.lineWidth = 1.8;
+      ctx.beginPath();
+      ctx.ellipse(-5.8, -28, 3.2, 3.8, 0, 0, Math.PI * 2);
+      ctx.ellipse(5.8, -28, 3.2, 3.8, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.fillStyle = '#2E7D32';
+      ctx.beginPath();
+      ctx.arc(-5.5, -28, 2.2, 0, Math.PI * 2);
+      ctx.arc(5.5, -28, 2.2, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.fillStyle = '#FFFFFF';
+      ctx.beginPath();
+      ctx.arc(-6.3, -29, 0.9, 0, Math.PI * 2);
+      ctx.arc(4.7, -29, 0.9, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.strokeStyle = INK;
+      ctx.lineWidth = 2.1;
+      ctx.beginPath();
+      ctx.arc(0, -21.5, 5.5, 0.15 * Math.PI, 0.85 * Math.PI);
+      ctx.stroke();
+
+      ctx.restore();
+    }
+
+    function drawCandeCharacter(ctx, x, y, scale, bob = 0) {
+      const INK = PALETTE.ink;
+      const SKIN = '#F6C7A6';
+      const HAIR = '#2A1814';
+
+      ctx.save();
+      ctx.translate(x, y + bob);
+      ctx.scale(scale, scale);
+      ctx.lineCap = 'round';
+      ctx.lineJoin = 'round';
+
+      ctx.fillStyle = 'rgba(15, 6, 4, 0.34)';
+      ctx.beginPath();
+      ctx.ellipse(0, 72, 26, 6, 0, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.fillStyle = HAIR;
+      ctx.strokeStyle = INK;
+      ctx.lineWidth = 2.8;
+      ctx.beginPath();
+      ctx.moveTo(-22, -34);
+      ctx.quadraticCurveTo(-28, 6, -24, 28);
+      ctx.quadraticCurveTo(0, 32, 24, 28);
+      ctx.quadraticCurveTo(28, 6, 22, -34);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.fillStyle = SKIN;
+      ctx.lineWidth = 2.6;
+      ctx.beginPath();
+      ctx.roundRect(-13, 28, 10, 14, 4);
+      ctx.roundRect(3, 28, 10, 14, 4);
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.fillStyle = '#1E1B26';
+      ctx.beginPath();
+      ctx.roundRect(-13.5, 37, 11, 22, 4);
+      ctx.roundRect(2.5, 37, 11, 22, 4);
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.fillStyle = PALETTE.cream;
+      ctx.fillRect(-13.5, 36.5, 11, 3.5);
+      ctx.strokeRect(-13.5, 36.5, 11, 3.5);
+      ctx.fillRect(2.5, 36.5, 11, 3.5);
+      ctx.strokeRect(2.5, 36.5, 11, 3.5);
+
+      ctx.fillStyle = '#4A2218';
+      ctx.beginPath();
+      ctx.roundRect(-15, 57, 13.5, 13, 4.5);
+      ctx.roundRect(1.5, 57, 13.5, 13, 4.5);
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.fillStyle = PALETTE.red;
+      ctx.strokeStyle = INK;
+      ctx.lineWidth = 2.8;
+      ctx.beginPath();
+      ctx.moveTo(-16, 14);
+      ctx.lineTo(16, 14);
+      ctx.lineTo(24, 33);
+      ctx.quadraticCurveTo(0, 36, -24, 33);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.strokeStyle = '#6E0D12';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(-10, 15); ctx.lineTo(-15, 33.5);
+      ctx.moveTo(-3.5, 15); ctx.lineTo(-5, 34.5);
+      ctx.moveTo(3.5, 15); ctx.lineTo(5, 34.5);
+      ctx.moveTo(10, 15); ctx.lineTo(15, 33.5);
+      ctx.stroke();
+
+      ctx.strokeStyle = PALETTE.gold;
+      ctx.lineWidth = 1.8;
+      ctx.beginPath();
+      ctx.moveTo(-22, 30);
+      ctx.quadraticCurveTo(0, 33, 22, 30);
+      ctx.stroke();
+
+      ctx.fillStyle = '#1E3A5F';
+      ctx.strokeStyle = INK;
+      ctx.lineWidth = 2.8;
+      ctx.beginPath();
+      ctx.roundRect(-17, -10, 34, 26, 9);
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.fillStyle = PALETTE.redBright;
+      ctx.fillRect(-15, 3, 30, 5);
+      ctx.strokeStyle = PALETTE.gold;
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(0, -6); ctx.lineTo(0, 3);
+      ctx.moveTo(-4.5, -1.5); ctx.lineTo(4.5, -1.5);
+      ctx.stroke();
+
+      ctx.fillStyle = '#1E3A5F';
+      ctx.strokeStyle = INK;
+      ctx.lineWidth = 2.6;
+      ctx.beginPath();
+      ctx.roundRect(-24, -5, 9, 17, 4);
+      ctx.roundRect(15, -5, 9, 17, 4);
+      ctx.fill();
+      ctx.stroke();
+      ctx.fillStyle = SKIN;
+      ctx.beginPath();
+      ctx.arc(-19.5, 12, 4.5, 0, Math.PI * 2);
+      ctx.arc(19.5, 12, 4.5, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.fillStyle = SKIN;
+      ctx.fillRect(-4.5, -16, 9, 6);
+      ctx.beginPath();
+      ctx.arc(0, -28, 15.5, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.fillStyle = HAIR;
+      ctx.beginPath();
+      ctx.moveTo(0, -45);
+      ctx.quadraticCurveTo(-18, -43, -19.5, -10);
+      ctx.lineTo(-14, -10);
+      ctx.quadraticCurveTo(-13, -31, 0, -36);
+      ctx.quadraticCurveTo(13, -31, 14, -10);
+      ctx.lineTo(19.5, -10);
+      ctx.quadraticCurveTo(18, -43, 0, -45);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.fillStyle = '#FFFFFF';
+      ctx.lineWidth = 1.8;
+      ctx.beginPath();
+      ctx.ellipse(-5.8, -28, 3.2, 3.8, 0, 0, Math.PI * 2);
+      ctx.ellipse(5.8, -28, 3.2, 3.8, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.fillStyle = '#4A2511';
+      ctx.beginPath();
+      ctx.arc(-5.5, -28, 2.2, 0, Math.PI * 2);
+      ctx.arc(5.5, -28, 2.2, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.fillStyle = '#FFFFFF';
+      ctx.beginPath();
+      ctx.arc(-6.3, -29, 0.9, 0, Math.PI * 2);
+      ctx.arc(4.7, -29, 0.9, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.strokeStyle = INK;
+      ctx.lineWidth = 2.1;
+      ctx.beginPath();
+      ctx.arc(0, -21.5, 5.5, 0.15 * Math.PI, 0.85 * Math.PI);
+      ctx.stroke();
+
+      ctx.restore();
+    }
+
+    // --- DIBUJO DE MALVAVISCOS (BLANCO, ROSA Y CELESTE) ---
+    function drawMarshmallow(ctx, x, y, r, flavor, rot = 0) {
+      ctx.save();
+      ctx.translate(x, y);
+      ctx.rotate(rot);
+
+      if (flavor.mult >= 2) {
+        ctx.shadowColor = flavor.mult === 3 ? 'rgba(56, 189, 248, 0.7)' : 'rgba(244, 114, 182, 0.65)';
+        ctx.shadowBlur = 10;
+      }
+
+      // Cuerpo cilíndrico esponjoso del malvavisco
+      ctx.fillStyle = flavor.body;
+      ctx.strokeStyle = PALETTE.ink;
+      ctx.lineWidth = 2.8;
+      ctx.beginPath();
+      ctx.roundRect(-r * 0.85, -r, r * 1.7, r * 2, r * 0.45);
+      ctx.fill();
+      ctx.stroke();
+
+      // Tapa superior
+      ctx.fillStyle = flavor.top;
+      ctx.beginPath();
+      ctx.ellipse(0, -r * 0.65, r * 0.72, r * 0.28, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+
+      // Mejillas rosadas/celestes
+      ctx.shadowBlur = 0;
+      ctx.fillStyle = flavor.cheek;
+      ctx.beginPath();
+      ctx.ellipse(-r * 0.48, r * 0.15, 3, 2, 0, 0, Math.PI * 2);
+      ctx.ellipse(r * 0.48, r * 0.15, 3, 2, 0, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Carita kawaii simpática
+      ctx.fillStyle = PALETTE.ink;
+      ctx.beginPath();
+      ctx.arc(-r * 0.30, -r * 0.05, 2.5, 0, Math.PI * 2);
+      ctx.arc(r * 0.30, -r * 0.05, 2.5, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.strokeStyle = PALETTE.ink;
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.arc(0, r * 0.12, r * 0.24, 0.1 * Math.PI, 0.9 * Math.PI);
+      ctx.stroke();
+
+      ctx.restore();
+    }
+
+    function drawTrioPreview() {
+      const pCanvas = document.getElementById('trio-preview-canvas');
+      const pCtx = pCanvas.getContext('2d');
+      pCtx.clearRect(0, 0, 640, 300);
+
+      pCtx.fillStyle = 'rgba(255, 244, 232, 0.12)';
+      pCtx.beginPath();
+      pCtx.ellipse(320, 270, 260, 22, 0, 0, Math.PI * 2);
+      pCtx.fill();
+
+      drawEzeCharacter(pCtx, 175, 185, 1.12, 0, false);
+      drawRomyCharacter(pCtx, 325, 189, 1.08, 0);
+      drawCandeCharacter(pCtx, 465, 189, 1.08, 0);
+
+      // Los 3 sabores de malvavisco arriba
+      drawMarshmallow(pCtx, 220, 66, 20, MARSHMALLOW_FLAVORS[0], -0.15);
+      drawMarshmallow(pCtx, 320, 56, 21, MARSHMALLOW_FLAVORS[1], 0.05);
+      drawMarshmallow(pCtx, 420, 66, 20, MARSHMALLOW_FLAVORS[2], 0.15);
+    }
+
+    // --- MOTOR PRINCIPAL DEL JUEGO DE LANZAMIENTO Y PUNTERÍA ---
+    const canvas = document.getElementById('gameCanvas');
+    const ctx = canvas.getContext('2d');
+    const stage = document.getElementById('arcade-stage');
+
+    const hudScore = document.getElementById('hud-score');
+    const hudEmbocados = document.getElementById('hud-embocados');
+    const hudBest = document.getElementById('hud-best');
+    const shotsRow = document.getElementById('shots-row');
+    const startScreen = document.getElementById('start-screen');
+    const gameoverScreen = document.getElementById('gameover-screen');
+    const startBtn = document.getElementById('start-btn');
+    const restartBtn = document.getElementById('restart-btn');
+    const audioBtn = document.getElementById('audio-btn');
+
+    const BEST_KEY = 'romy_cande_eze_cocoa_toss_best_v1';
+    let bestScore = parseInt(localStorage.getItem(BEST_KEY) || '0', 10) || 0;
+
+    function syncBestUI() {
+      hudBest.textContent = bestScore;
+      document.getElementById('start-best').textContent = bestScore;
+      document.getElementById('go-best').textContent = bestScore;
+    }
+    syncBestUI();
+    drawTrioPreview();
+
+    let W = 960;
+    let H = 600;
+    let floorY = 510;
+
+    // 4 Tazas de cocoa con distinta ubicación, altura, tamaño y dificultad
+    let cocoaMugs = [];
+
+    function setupCocoaMugs() {
+      const usableStart = Math.max(345, W * 0.39);
+      const usableEnd = W - Math.max(62, W * 0.07);
+      const span = usableEnd - usableStart;
+
+      cocoaMugs = [
+        {
+          id: 1,
+          x: usableStart + span * 0.05,
+          y: floorY,
+          w: 76,
+          h: 54,
+          pts: 100,
+          color: '#B81D24',
+          label: '+100',
+          desc: 'CERCANA',
+          moving: false
+        },
+        {
+          id: 2,
+          x: usableStart + span * 0.44,
+          y: floorY - 38,
+          w: 68,
+          h: 50,
+          pts: 200,
+          color: '#166534',
+          label: '+200',
+          desc: 'MEDIA',
+          moving: false
+        },
+        {
+          id: 3,
+          x: usableStart + span * 0.72,
+          y: floorY,
+          w: 62,
+          h: 48,
+          pts: 350,
+          color: '#1E3A8A',
+          label: '+350',
+          desc: 'LEJANA',
+          moving: true,
+          baseX: usableStart + span * 0.72,
+          amp: Math.min(26, span * 0.06),
+          phase: 0
+        },
+        {
+          id: 4,
+          x: usableStart + span * 0.95,
+          y: floorY - Math.min(136, H * 0.22),
+          w: 58,
+          h: 46,
+          pts: 500,
+          color: '#B45309',
+          label: '+500',
+          desc: 'ESTANTE ALTO',
+          moving: false
+        }
+      ];
+    }
+
+    function getTeamBounds() {
+      const trampHalfW = Math.min(82, W * 0.10);
+      const firstMugX = cocoaMugs.length > 0 ? cocoaMugs[0].x : Math.max(360, W * 0.42);
+      const minX = Math.max(92, trampHalfW + 14);
+      const maxX = Math.max(minX + 24, firstMugX - trampHalfW - 64);
+      return { minX, maxX };
+    }
+
+    function getLaunchVelocity(power) {
+      // Calibrado para alcanzar desde la taza cercana (+100) con potencia baja
+      // hasta el estante alto (+500) con potencia máxima
+      const minVx = Math.max(125, W * 0.13);
+      const maxVx = Math.max(660, W * 0.72);
+      const vx = minVx + power * (maxVx - minVx);
+      const vy = -(350 + power * 455);
+      return { vx, vy };
+    }
+
+    function resize() {
+      const rect = stage.getBoundingClientRect();
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      W = rect.width;
+      H = rect.height;
+      canvas.width = Math.round(W * dpr);
+      canvas.height = Math.round(H * dpr);
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+      floorY = H - Math.max(92, H * 0.15);
+      setupCocoaMugs();
+
+      const { minX, maxX } = getTeamBounds();
+      if (typeof teamX === 'number') {
+        teamX = Math.max(minX, Math.min(maxX, teamX));
+      } else {
+        teamX = Math.round((minX + maxX) * 0.5);
+      }
+    }
+
+    // Estado global del juego
+    let gameState = 'START'; // 'START', 'PLAYING', 'BOSS_WIN', 'GAMEOVER'
+    let currentLevel = 1; // 1: Normal, 2: 1 Grinch (3000+), 3: 2 Grinchs (8000+), 4: Boss Grinch Gigante (15000+)
+    let score = 0;
+    let embocadosCount = 0;
+    let streak = 0;
+    let maxStreak = 0;
+    let shotsLeft = 5;
+    let grinches = [];
+    let giantGrinch = null;
+    let winDanceTimer = 0;
+    let teamX = 160;
+    let teamVx = 0;
+    let isCharging = false;
+    let chargePower = 0.25;
+    let chargeDir = 1;
+    let trampolineBounceAnim = 0;
+    let currentFlavor = MARSHMALLOW_FLAVORS[0];
+    let flyingMarshmallows = [];
+    let particles = [];
+    let popups = [];
+    let worldTime = 0;
+    let lastTime = 0;
+
+    function pickNextFlavor() {
+      const r = Math.random();
+      if (r < 0.52) return MARSHMALLOW_FLAVORS[0]; // Blanco x1
+      if (r < 0.84) return MARSHMALLOW_FLAVORS[1]; // Rosa x2
+      return MARSHMALLOW_FLAVORS[2];               // Celeste x3
+    }
+
+    function updateHUD() {
+      hudScore.textContent = Math.floor(score);
+      hudEmbocados.textContent = embocadosCount;
+      const lvlEl = document.getElementById('level-badge');
+      if (lvlEl) {
+        if (currentLevel === 1) lvlEl.textContent = 'NIVEL 1';
+        else if (currentLevel === 2) lvlEl.textContent = 'NIVEL 2 • 1 GRINCH';
+        else if (currentLevel === 3) lvlEl.textContent = 'NIVEL 3 • 2 GRINCHS';
+        else lvlEl.textContent = 'FINAL • GRINCH GIGANTE';
+      }
+      if (currentLevel === 4) {
+        shotsRow.textContent = '∞ ☁️';
+      } else {
+        shotsRow.textContent = shotsLeft > 0 ? '☁️'.repeat(shotsLeft) : '❌';
+      }
+    }
+
+    function checkLevelProgression() {
+      if (currentLevel === 1 && score >= 3000) {
+        currentLevel = 2;
+        shotsLeft = 5;
+        grinches = [
+          { x: W * 0.56, y: floorY - 125, minX: W * 0.42, maxX: W * 0.86, vx: 135, scale: 0.95, stunTimer: 0 }
+        ];
+        audio.playSplashScore(2);
+        spawnPopup(W * 0.55, floorY - 210, '¡NIVEL 2! APARECE EL GRINCH', '#4ADE80');
+        updateHUD();
+      } else if (currentLevel === 2 && score >= 8000) {
+        currentLevel = 3;
+        shotsLeft = 5;
+        grinches = [
+          { x: W * 0.48, y: floorY - 115, minX: W * 0.40, maxX: W * 0.68, vx: 165, scale: 0.92, stunTimer: 0 },
+          { x: W * 0.80, y: floorY - 195, minX: W * 0.64, maxX: W * 0.92, vx: -185, scale: 0.92, stunTimer: 0 }
+        ];
+        audio.playSplashScore(3);
+        spawnPopup(W * 0.58, floorY - 230, '¡NIVEL 3! ¡2 GRINCHS BLOQUEANDO!', '#4ADE80');
+        updateHUD();
+      } else if (currentLevel === 3 && score >= 15000) {
+        currentLevel = 4;
+        grinches = [];
+        shotsLeft = 5;
+        giantGrinch = {
+          x: W * 0.77,
+          y: floorY - 155,
+          baseY: floorY - 155,
+          hp: 10,
+          maxHp: 10,
+          sweetness: 0,
+          hitFlash: 0,
+          phase: 0,
+          redeemed: false
+        };
+        audio.playSplashScore(3);
+        spawnPopup(W * 0.56, floorY - 245, '¡ESCENA FINAL! ¡ENDULZÁ EL CORAZÓN DEL GRINCH GIGANTE!', PALETTE.gold);
+        updateHUD();
+      }
+    }
+
+    function spawnPopup(x, y, text, color) {
+      popups.push({ x, y, text, color, life: 1.0 });
+    }
+
+    function releaseShot() {
+      if (gameState !== 'PLAYING' || !isCharging) return;
+      isCharging = false;
+      if (currentLevel < 4 && shotsLeft <= 0) return;
+
+      if (currentLevel < 4) {
+        shotsLeft -= 1;
+      }
+      updateHUD();
+      trampolineBounceAnim = 1.0;
+
+      // Velocidad inicial en parábola calibrada para todas las tazas
+      const { vx, vy } = getLaunchVelocity(chargePower);
+
+      flyingMarshmallows.push({
+        x: teamX,
+        y: floorY - 72,
+        vx,
+        vy,
+        r: 18,
+        rot: 0,
+        flavor: currentFlavor
+      });
+
+      audio.playLaunch(chargePower);
+      spawnParticles(teamX, floorY - 62, PALETTE.gold, 10);
+      currentFlavor = pickNextFlavor();
+      chargePower = 0.25;
+      chargeDir = 1;
+    }
+
+    // Controles de teclado, ratón y táctiles
+    const keys = { left: false, right: false };
+
+    window.addEventListener('keydown', (e) => {
+      if (e.code === 'ArrowLeft' || e.code === 'KeyA') keys.left = true;
+      if (e.code === 'ArrowRight' || e.code === 'KeyD') keys.right = true;
+      if (e.code === 'Space' || e.code === 'ArrowUp' || e.code === 'KeyW') {
+        if (!e.repeat) {
+          if (gameState === 'PLAYING' && shotsLeft > 0) {
+            isCharging = true;
+          } else if (gameState !== 'PLAYING') {
+            startGame();
+          }
+        }
+      }
+    });
+
+    window.addEventListener('keyup', (e) => {
+      if (e.code === 'ArrowLeft' || e.code === 'KeyA') keys.left = false;
+      if (e.code === 'ArrowRight' || e.code === 'KeyD') keys.right = false;
+      if (e.code === 'Space' || e.code === 'ArrowUp' || e.code === 'KeyW') {
+        releaseShot();
+      }
+    });
+
+    function bindHoldPad(el, prop) {
+      const down = (e) => { e.preventDefault(); keys[prop] = true; };
+      const up = (e) => { e.preventDefault(); keys[prop] = false; };
+      el.addEventListener('touchstart', down, { passive: false });
+      el.addEventListener('touchend', up, { passive: false });
+      el.addEventListener('mousedown', down);
+      el.addEventListener('mouseup', up);
+      el.addEventListener('mouseleave', up);
+    }
+    bindHoldPad(document.getElementById('btn-left'), 'left');
+    bindHoldPad(document.getElementById('btn-right'), 'right');
+
+    const launchBtn = document.getElementById('btn-launch');
+    launchBtn.addEventListener('touchstart', (e) => {
+      e.preventDefault();
+      if (gameState === 'PLAYING' && shotsLeft > 0) isCharging = true;
+    }, { passive: false });
+    launchBtn.addEventListener('touchend', (e) => {
+      e.preventDefault();
+      releaseShot();
+    }, { passive: false });
+    launchBtn.addEventListener('mousedown', () => {
+      if (gameState === 'PLAYING' && shotsLeft > 0) isCharging = true;
+    });
+    launchBtn.addEventListener('mouseup', () => releaseShot());
+
+    canvas.addEventListener('pointerdown', (e) => {
+      if (gameState !== 'PLAYING') return;
+      const rect = canvas.getBoundingClientRect();
+      const px = e.clientX - rect.left;
+      const { minX, maxX } = getTeamBounds();
+      if (px <= maxX + 35) {
+        teamX = Math.max(minX, Math.min(maxX, px));
+      }
+      if (shotsLeft > 0) isCharging = true;
+    });
+
+    canvas.addEventListener('pointermove', (e) => {
+      if (gameState !== 'PLAYING' || e.buttons === 0) return;
+      const rect = canvas.getBoundingClientRect();
+      const px = e.clientX - rect.left;
+      const { minX, maxX } = getTeamBounds();
+      if (px <= maxX + 35) {
+        teamX = Math.max(minX, Math.min(maxX, px));
+      }
+    });
+
+    canvas.addEventListener('pointerup', () => {
+      releaseShot();
+    });
+
+    audioBtn.addEventListener('click', () => {
+      audio.muted = !audio.muted;
+      audioBtn.textContent = audio.muted ? '🔇 MUDO' : '🔊 MÚSICA';
+    });
+
+    startBtn.addEventListener('click', startGame);
+    restartBtn.addEventListener('click', startGame);
+
+    function startGame() {
+      audio.init();
+      audio.startMusic();
+
+      currentLevel = 1;
+      score = 0;
+      embocadosCount = 0;
+      streak = 0;
+      maxStreak = 0;
+      shotsLeft = 5;
+      grinches = [];
+      giantGrinch = null;
+      winDanceTimer = 0;
+      setupCocoaMugs();
+
+      const { minX, maxX } = getTeamBounds();
+      teamX = Math.round((minX + maxX) * 0.5);
+      teamVx = 0;
+      isCharging = false;
+      chargePower = 0.25;
+      chargeDir = 1;
+      trampolineBounceAnim = 0;
+      currentFlavor = pickNextFlavor();
+      flyingMarshmallows = [];
+      particles = [];
+      popups = [];
+
+      updateHUD();
+      gameState = 'PLAYING';
+      startScreen.classList.add('hidden');
+      gameoverScreen.classList.add('hidden');
+    }
+
+    function finishRound(wonCampaign = false) {
+      gameState = wonCampaign ? 'BOSS_WIN' : 'GAMEOVER';
+      if (!wonCampaign) {
+        audio.stopMusic();
+      }
+
+      let isRecord = false;
+      if (score > bestScore) {
+        bestScore = Math.floor(score);
+        localStorage.setItem(BEST_KEY, String(bestScore));
+        isRecord = true;
+      }
+      syncBestUI();
+
+      const badgeEl = gameoverScreen.querySelector('.holiday-badge');
+      const titleEl = gameoverScreen.querySelector('.modal-title');
+      const descEl = gameoverScreen.querySelector('p');
+      if (wonCampaign) {
+        badgeEl.textContent = '★ ¡FINAL FELIZ NAVIDEÑO! ★';
+        titleEl.textContent = '¡El Corazón del Grinch Se Volvió Bueno!';
+        descEl.textContent = '¡La dulzura de los malvaviscos conquistó al Grinch Gigante y ahora Eze, Romy y Cande bailan villancicos abrazados!';
+      } else {
+        badgeEl.textContent = 'COCOA CALIENTE • FIN DE RONDA';
+        titleEl.textContent = '¡Se Acabaron los Malvaviscos!';
+        descEl.textContent = '¡Eze, Romy y Cande ya tienen listo el frasco para otra tanda!';
+      }
+
+      document.getElementById('go-score').textContent = Math.floor(score);
+      document.getElementById('go-embocados').textContent = embocadosCount;
+      document.getElementById('go-streak').textContent = maxStreak;
+      document.getElementById('go-record-tag').style.display = isRecord ? 'inline-block' : 'none';
+
+      setTimeout(() => {
+        gameoverScreen.classList.remove('hidden');
+      }, wonCampaign ? 4200 : 500);
+    }
+
+    function spawnParticles(x, y, color, count = 12) {
+      for (let i = 0; i < count; i++) {
+        const a = Math.random() * Math.PI * 2;
+        const sp = 55 + Math.random() * 170;
+        particles.push({
+          x,
+          y,
+          vx: Math.cos(a) * sp,
+          vy: Math.sin(a) * sp - 45,
+          size: 3 + Math.random() * 4,
+          color,
+          life: 0.45 + Math.random() * 0.3
+        });
+      }
+    }
+
+    // --- ACTUALIZACIÓN DE FÍSICAS ---
+    function update(dt) {
+      worldTime += dt;
+
+      if (trampolineBounceAnim > 0) {
+        trampolineBounceAnim = Math.max(0, trampolineBounceAnim - dt * 3.8);
+      }
+
+      for (let i = particles.length - 1; i >= 0; i--) {
+        const p = particles[i];
+        p.x += p.vx * dt;
+        p.y += p.vy * dt;
+        p.vy += 320 * dt;
+        p.life -= dt;
+        if (p.life <= 0) particles.splice(i, 1);
+      }
+
+      for (let i = popups.length - 1; i >= 0; i--) {
+        const pop = popups[i];
+        pop.y -= 44 * dt;
+        pop.life -= dt;
+        if (pop.life <= 0) popups.splice(i, 1);
+      }
+
+      if (gameState === 'BOSS_WIN') {
+        winDanceTimer += dt;
+        if (Math.random() < 0.35) {
+          spawnParticles(W * 0.25 + Math.random() * W * 0.5, floorY - 160 - Math.random() * 80, PALETTE.gold, 2);
+        }
+        return;
+      }
+
+      if (gameState !== 'PLAYING') return;
+
+      // Movimiento lateral del equipo restringido estrictamente a la zona izquierda
+      const moveSpeed = 300;
+      const { minX: minTeamX, maxX: maxTeamX } = getTeamBounds();
+
+      let dir = 0;
+      if (keys.left) dir -= 1;
+      if (keys.right) dir += 1;
+
+      if (dir !== 0) {
+        teamVx = dir * moveSpeed;
+        teamX += teamVx * dt;
+      } else {
+        teamVx *= 0.8;
+      }
+      teamX = Math.max(minTeamX, Math.min(maxTeamX, teamX));
+
+      // Oscilación del medidor de potencia mientras se mantiene presionado el disparo
+      if (isCharging) {
+        chargePower += chargeDir * dt * 1.15;
+        if (chargePower >= 1.0) {
+          chargePower = 1.0;
+          chargeDir = -1;
+        } else if (chargePower <= 0.08) {
+          chargePower = 0.08;
+          chargeDir = 1;
+        }
+      }
+
+      // Movimiento de la taza #3 (+350 pts) para mayor desafío
+      for (const mug of cocoaMugs) {
+        if (mug.moving) {
+          mug.phase += dt * 2.2;
+          mug.x = mug.baseX + Math.sin(mug.phase) * mug.amp;
+        }
+      }
+
+      // Patrulla de los Grinchs en niveles 2 y 3
+      for (const g of grinches) {
+        if (g.stunTimer > 0) g.stunTimer -= dt;
+        g.x += g.vx * dt;
+        if (g.x > g.maxX) {
+          g.x = g.maxX;
+          g.vx = -Math.abs(g.vx);
+        } else if (g.x < g.minX) {
+          g.x = g.minX;
+          g.vx = Math.abs(g.vx);
+        }
+      }
+
+      // Movimiento vertical del Grinch Gigante en la batalla final (Nivel 4)
+      if (currentLevel === 4 && giantGrinch && !giantGrinch.redeemed) {
+        giantGrinch.phase += dt * 2.1;
+        giantGrinch.y = giantGrinch.baseY + Math.sin(giantGrinch.phase) * 58;
+        if (giantGrinch.hitFlash > 0) giantGrinch.hitFlash = Math.max(0, giantGrinch.hitFlash - dt * 2.5);
+      }
+
+      // Actualizar malvaviscos en vuelo
+      for (let i = flyingMarshmallows.length - 1; i >= 0; i--) {
+        const m = flyingMarshmallows[i];
+        const prevY = m.y;
+        m.x += m.vx * dt;
+        m.y += m.vy * dt;
+        m.vy += 680 * dt; // Gravedad parabólica
+        m.rot += 5.5 * dt;
+
+        // Rebote en pared derecha
+        if (m.x > W - m.r - 12) {
+          m.x = W - m.r - 12;
+          m.vx = -Math.abs(m.vx) * 0.65;
+          audio.playRimBounce();
+        }
+
+        // Colisión en Nivel 4 con el Grinch Gigante y su corazón
+        if (currentLevel === 4 && giantGrinch && !giantGrinch.redeemed) {
+          const heartX = giantGrinch.x - 14;
+          const heartY = giantGrinch.y + 4;
+          const distHeart = Math.hypot(m.x - heartX, m.y - heartY);
+
+          if (distHeart <= m.r + 44) {
+            flyingMarshmallows.splice(i, 1);
+            giantGrinch.hp = Math.max(0, giantGrinch.hp - 1);
+            giantGrinch.sweetness = giantGrinch.maxHp - giantGrinch.hp;
+            giantGrinch.hitFlash = 1.0;
+
+            const pts = 250 * m.flavor.mult;
+            score += pts;
+            embocadosCount += 1;
+            updateHUD();
+            audio.playSplashScore(m.flavor.mult);
+            spawnParticles(heartX, heartY, '#F472B6', 24);
+            spawnParticles(heartX, heartY, PALETTE.gold, 14);
+            spawnPopup(heartX, heartY - 26, `💖 ¡DULZURA EN EL CORAZÓN! (${giantGrinch.sweetness}/10)`, '#F472B6');
+
+            if (giantGrinch.hp <= 0) {
+              giantGrinch.redeemed = true;
+              score += 5000;
+              updateHUD();
+              audio.playSplashScore(3);
+              spawnParticles(giantGrinch.x, giantGrinch.y, PALETTE.gold, 55);
+              spawnPopup(W * 0.5, floorY - 250, '🎄 ¡EL CORAZÓN DEL GRINCH SE VOLVIÓ BUENO! +5000 🎄', PALETTE.gold);
+              finishRound(true);
+              return;
+            }
+            continue;
+          }
+
+          // Si golpea el cuerpo peludo fuera del corazón, rebota hacia atrás
+          if (Math.abs(m.x - giantGrinch.x) < 58 && Math.abs(m.y - giantGrinch.y) < 88) {
+            m.vx = -Math.abs(m.vx) * 0.72;
+            m.vy = -180;
+            audio.playRimBounce();
+            spawnPopup(giantGrinch.x - 45, giantGrinch.y - 45, '¡APUNTÁ AL CORAZÓN!', '#86EFAC');
+            continue;
+          }
+        }
+
+        // Colisión en Niveles 2 y 3 con los Grinchs que bloquean las tazas
+        if (currentLevel < 4) {
+          let blockedByGrinch = false;
+          for (const g of grinches) {
+            if (Math.abs(m.x - g.x) < (m.r + 24) && Math.abs(m.y - g.y) < (m.r + 36)) {
+              g.stunTimer = 0.6;
+              m.vx = -Math.abs(m.vx) * 0.68;
+              m.vy = -210;
+              audio.playRimBounce();
+              spawnParticles(g.x, g.y, '#4ADE80', 10);
+              spawnPopup(g.x, g.y - 48, '¡BLOQUEADO POR EL GRINCH!', '#4ADE80');
+              blockedByGrinch = true;
+              break;
+            }
+          }
+          if (blockedByGrinch) continue;
+
+          // Comprobar si embocó dentro de alguna de las 4 tazas de cocoa
+          let scoredMug = false;
+          for (const mug of cocoaMugs) {
+            const rimY = mug.y - mug.h;
+            const halfW = mug.w * 0.5;
+            const withinMouth = Math.abs(m.x - mug.x) < (halfW - 6);
+            const crossedRim = prevY <= rimY + 8 && m.y >= rimY - 4 && m.y <= rimY + 26 && m.vy > 0;
+
+            if (withinMouth && crossedRim) {
+              flyingMarshmallows.splice(i, 1);
+              embocadosCount += 1;
+              streak += 1;
+              if (streak > maxStreak) maxStreak = streak;
+
+              // Cada acierto devuelve el tiro para seguir jugando
+              shotsLeft = Math.min(5, shotsLeft + 1);
+
+              const streakBonus = streak > 1 ? (streak - 1) * 50 : 0;
+              const pts = mug.pts * m.flavor.mult + streakBonus;
+              score += pts;
+              updateHUD();
+
+              audio.playSplashScore(m.flavor.mult);
+              spawnParticles(mug.x, rimY, '#FAF4E8', 18);
+              spawnParticles(mug.x, rimY, PALETTE.gold, 12);
+              const tag = m.flavor.mult > 1 ? ` (${m.flavor.label})` : '';
+              spawnPopup(mug.x, rimY - 24, `¡EMBOCADO! +${pts}${tag}`, PALETTE.gold);
+
+              checkLevelProgression();
+              scoredMug = true;
+              break;
+            }
+
+            // Rebote contra el borde exterior de la taza
+            if (Math.abs(m.x - mug.x) < halfW + m.r && m.y > rimY && m.y < mug.y) {
+              m.vx = (m.x < mug.x ? -1 : 1) * Math.abs(m.vx) * 0.55;
+              m.vy = -Math.abs(m.vy) * 0.45;
+              audio.playRimBounce();
+            }
+          }
+          if (scoredMug) continue;
+        }
+
+        // Si cae al piso sin embocar
+        if (m.y >= floorY - m.r) {
+          flyingMarshmallows.splice(i, 1);
+          streak = 0;
+          audio.playMiss();
+          spawnParticles(m.x, floorY - 6, '#CBD5E1', 8);
+          spawnPopup(m.x, floorY - 24, '¡FALLASTE!', '#FCA5A5');
+
+          if (currentLevel < 4 && shotsLeft <= 0 && flyingMarshmallows.length === 0) {
+            finishRound(false);
+            return;
+          }
+        }
+      }
+    }
+
+    // --- RENDERIZADO DEL SALÓN NAVIDEÑO CON CHIMENEA, SILLÓN Y ÁRBOL NEVADO ---
+    function drawHolidayCocoaRoom(ctx) {
+      // Pared cálida navideña
+      const wall = ctx.createLinearGradient(0, 0, 0, floorY);
+      wall.addColorStop(0, PALETTE.wallTop);
+      wall.addColorStop(1, PALETTE.wallMid);
+      ctx.fillStyle = wall;
+      ctx.fillRect(0, 0, W, floorY);
+
+      // Guirnaldas luminosas superiores
+      ctx.strokeStyle = '#14532D';
+      ctx.lineWidth = 6;
+      ctx.beginPath();
+      ctx.moveTo(0, 44);
+      ctx.quadraticCurveTo(W * 0.25, 86, W * 0.5, 48);
+      ctx.quadraticCurveTo(W * 0.75, 86, W, 44);
+      ctx.stroke();
+
+      const bulbColors = [PALETTE.redBright, PALETTE.gold, '#22C55E', '#38BDF8'];
+      for (let bx = 32; bx < W; bx += 54) {
+        const idx = Math.floor(bx / 54);
+        const by = 52 + Math.sin((bx / W) * Math.PI * 2) * 16;
+        ctx.fillStyle = bulbColors[idx % bulbColors.length];
+        ctx.beginPath();
+        ctx.arc(bx, by, 5.5, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      // 1. Chimenea de piedra con fuego encendido y calcetines navideños a la izquierda
+      const fpX = Math.max(24, W * 0.04);
+      const fpW = Math.min(185, W * 0.22);
+      const fpH = Math.min(215, floorY * 0.44);
+      const fpY = floorY - fpH;
+
+      ctx.fillStyle = '#57534E';
+      ctx.strokeStyle = PALETTE.ink;
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.roundRect(fpX, fpY, fpW, fpH, 8);
+      ctx.fill();
+      ctx.stroke();
+
+      // Repisa de madera de la chimenea
+      ctx.fillStyle = '#5C2C16';
+      ctx.fillRect(fpX - 10, fpY - 10, fpW + 20, 16);
+      ctx.strokeRect(fpX - 10, fpY - 10, fpW + 20, 16);
+
+      // Calcetines navideños colgando
+      const sockColors = [PALETTE.redBright, '#166534', PALETTE.redBright];
+      for (let s = 0; s < 3; s++) {
+        const sx = fpX + 24 + s * (fpW * 0.30);
+        ctx.fillStyle = sockColors[s];
+        ctx.beginPath();
+        ctx.roundRect(sx, fpY + 6, 13, 22, 4);
+        ctx.fill();
+        ctx.stroke();
+        ctx.fillStyle = PALETTE.cream;
+        ctx.fillRect(sx - 1, fpY + 5, 15, 5);
+      }
+
+      // Hogar de la chimenea con llamas animadas
+      const hearthW = fpW * 0.58;
+      const hearthH = fpH * 0.46;
+      const hearthX = fpX + (fpW - hearthW) * 0.5;
+      const hearthY = floorY - hearthH;
+      ctx.fillStyle = '#1C0A08';
+      ctx.beginPath();
+      ctx.roundRect(hearthX, hearthY, hearthW, hearthH, [18, 18, 0, 0]);
+      ctx.fill();
+      ctx.stroke();
+
+      const flicker = 0.85 + Math.sin(worldTime * 16) * 0.15;
+      ctx.fillStyle = `rgba(249, 115, 22, ${flicker})`;
+      ctx.beginPath();
+      ctx.moveTo(hearthX + 12, floorY - 4);
+      ctx.quadraticCurveTo(hearthX + hearthW * 0.5, hearthY + 12, hearthX + hearthW - 12, floorY - 4);
+      ctx.closePath();
+      ctx.fill();
+
+      ctx.fillStyle = '#FEF08A';
+      ctx.beginPath();
+      ctx.moveTo(hearthX + 22, floorY - 4);
+      ctx.quadraticCurveTo(hearthX + hearthW * 0.5, hearthY + 32, hearthX + hearthW - 22, floorY - 4);
+      ctx.closePath();
+      ctx.fill();
+
+      // 2. Sillón acolchado navideño junto a la chimenea
+      const chairX = fpX + fpW + 14;
+      if (chairX + 85 < W * 0.52) {
+        ctx.fillStyle = '#7F1D1D';
+        ctx.strokeStyle = PALETTE.ink;
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        ctx.roundRect(chairX, floorY - 94, 78, 94, 14);
+        ctx.fill();
+        ctx.stroke();
+
+        ctx.fillStyle = '#991B1B';
+        ctx.beginPath();
+        ctx.roundRect(chairX + 8, floorY - 44, 62, 26, 8);
+        ctx.fill();
+        ctx.stroke();
+      }
+
+      // 3. Árbol de Navidad nevado en el centro-derecha con trencito eléctrico nevado rodeando su copa en 3D
+      const treeX = W * 0.56;
+      const treeBaseY = floorY;
+      const orbitY = treeBaseY - 135;
+      const orbitRx = 104;
+      const orbitRy = 22;
+
+      function drawTrackHalf(isFront) {
+        const startA = isFront ? 0 : Math.PI;
+        const endA = isFront ? Math.PI : Math.PI * 2;
+        ctx.save();
+        // Base de madera de la vía
+        ctx.strokeStyle = '#5C2C16';
+        ctx.lineWidth = 9;
+        ctx.beginPath();
+        ctx.ellipse(treeX, orbitY, orbitRx, orbitRy, 0, startA, endA);
+        ctx.stroke();
+
+        // Durmientes transversales en esta mitad de la vía
+        ctx.strokeStyle = '#3B190B';
+        ctx.lineWidth = 3;
+        const sleeperCount = 28;
+        for (let s = 0; s < sleeperCount; s++) {
+          const a = (s / sleeperCount) * Math.PI * 2;
+          const sinA = Math.sin(a);
+          if ((isFront && sinA < 0) || (!isFront && sinA >= 0)) continue;
+          const sx = treeX + Math.cos(a) * orbitRx;
+          const sy = orbitY + sinA * orbitRy;
+          const nx = Math.cos(a) * 6;
+          const ny = sinA * 4;
+          ctx.beginPath();
+          ctx.moveTo(sx - nx, sy - ny);
+          ctx.lineTo(sx + nx, sy + ny);
+          ctx.stroke();
+        }
+
+        // Doble riel metálico brillante
+        ctx.strokeStyle = '#CBD5E1';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.ellipse(treeX, orbitY, orbitRx - 3, orbitRy - 1.5, 0, startA, endA);
+        ctx.stroke();
+        ctx.beginPath();
+        ctx.ellipse(treeX, orbitY, orbitRx + 3, orbitRy + 1.5, 0, startA, endA);
+        ctx.stroke();
+        ctx.restore();
+      }
+
+      // Calcular posición y profundidad (delante vs detrás del árbol) de la locomotora y los 2 vagones
+      const headAngle = (worldTime * 1.15) % (Math.PI * 2);
+      const segments = [
+        { type: 'car2', offset: -0.66 },
+        { type: 'car1', offset: -0.33 },
+        { type: 'loco', offset: 0.00 }
+      ];
+
+      const renderedSegments = segments
+        .map(seg => {
+          const a = headAngle + seg.offset;
+          return {
+            ...seg,
+            angle: a,
+            x: treeX + Math.cos(a) * orbitRx,
+            y: orbitY + Math.sin(a) * orbitRy,
+            depth: Math.sin(a),
+            dir: Math.sin(a) >= 0 ? -1 : 1
+          };
+        })
+        .sort((a, b) => a.depth - b.depth);
+
+      function drawTrainSegment(seg) {
+        ctx.save();
+        ctx.translate(seg.x, seg.y);
+        const perspectiveScale = 0.84 + (seg.depth + 1) * 0.11;
+        ctx.scale(perspectiveScale * seg.dir, perspectiveScale);
+        ctx.lineCap = 'round';
+        ctx.lineJoin = 'round';
+
+        // Enganche metálico entre vagones
+        ctx.strokeStyle = PALETTE.gold;
+        ctx.lineWidth = 2.5;
+        ctx.beginPath();
+        ctx.moveTo(-18, -5);
+        ctx.lineTo(18, -5);
+        ctx.stroke();
+
+        if (seg.type === 'loco') {
+          ctx.fillStyle = PALETTE.redBright;
+          ctx.strokeStyle = PALETTE.ink;
+          ctx.lineWidth = 2.2;
+          ctx.beginPath();
+          ctx.roundRect(-15, -18, 28, 15, 4);
+          ctx.fill();
+          ctx.stroke();
+
+          ctx.fillStyle = '#991B1B';
+          ctx.beginPath();
+          ctx.roundRect(-15, -24, 13, 12, 3);
+          ctx.fill();
+          ctx.stroke();
+
+          ctx.fillStyle = '#FEF08A';
+          ctx.fillRect(-12, -21, 7, 6);
+
+          ctx.fillStyle = PALETTE.ink;
+          ctx.fillRect(5, -25, 6, 8);
+          const puff = (worldTime * 2.4) % 1;
+          ctx.fillStyle = `rgba(255, 255, 255, ${0.75 * (1 - puff)})`;
+          ctx.beginPath();
+          ctx.arc(8 - puff * 10, -28 - puff * 14, 3 + puff * 4, 0, Math.PI * 2);
+          ctx.fill();
+
+          ctx.fillStyle = '#FEF08A';
+          ctx.beginPath();
+          ctx.arc(14, -12, 3, 0, Math.PI * 2);
+          ctx.fill();
+
+          ctx.fillStyle = '#FFFFFF';
+          ctx.beginPath();
+          ctx.roundRect(-16, -26, 15, 4, 2);
+          ctx.roundRect(-2, -20, 15, 3.5, 2);
+          ctx.fill();
+
+          ctx.fillStyle = PALETTE.gold;
+          for (const wx of [-9, 1, 9]) {
+            ctx.beginPath();
+            ctx.arc(wx, -1, 3.6, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.stroke();
+          }
+        } else {
+          const carColor = seg.type === 'car1' ? '#166534' : '#1D4ED8';
+          ctx.fillStyle = carColor;
+          ctx.strokeStyle = PALETTE.ink;
+          ctx.lineWidth = 2.2;
+          ctx.beginPath();
+          ctx.roundRect(-14, -18, 28, 15, 4);
+          ctx.fill();
+          ctx.stroke();
+
+          ctx.fillStyle = PALETTE.gold;
+          ctx.fillRect(-13, -9, 26, 2.5);
+
+          ctx.fillStyle = '#FEF08A';
+          ctx.fillRect(-10, -15, 7, 5);
+          ctx.fillRect(3, -15, 7, 5);
+
+          ctx.fillStyle = '#FFFFFF';
+          ctx.beginPath();
+          ctx.roundRect(-15, -20, 30, 4, 2);
+          ctx.fill();
+
+          ctx.fillStyle = PALETTE.gold;
+          for (const wx of [-8, 8]) {
+            ctx.beginPath();
+            ctx.arc(wx, -1, 3.4, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.stroke();
+          }
+        }
+        ctx.restore();
+      }
+
+      // PASO A: Dibujar la mitad TRASERA de la vía y los vagones que van por detrás del árbol
+      drawTrackHalf(false);
+      for (const seg of renderedSegments) {
+        if (seg.depth < 0) drawTrainSegment(seg);
+      }
+
+      // PASO B: Dibujar el Árbol de Navidad nevado pasando por dentro del círculo de la vía
+      ctx.fillStyle = '#5C2C16';
+      ctx.strokeStyle = PALETTE.ink;
+      ctx.lineWidth = 3;
+      ctx.fillRect(treeX - 18, treeBaseY - 44, 36, 44);
+      ctx.strokeRect(treeX - 18, treeBaseY - 44, 36, 44);
+
+      const tiers = [
+        { y: treeBaseY - 40,  w: 196, h: 86 },
+        { y: treeBaseY - 102, w: 154, h: 78 },
+        { y: treeBaseY - 160, w: 112, h: 70 },
+        { y: treeBaseY - 212, w: 72,  h: 58 }
+      ];
+
+      for (const t of tiers) {
+        ctx.fillStyle = '#155E31';
+        ctx.strokeStyle = PALETTE.ink;
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        ctx.moveTo(treeX - t.w * 0.5, t.y);
+        ctx.lineTo(treeX, t.y - t.h);
+        ctx.lineTo(treeX + t.w * 0.5, t.y);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+
+        // Gruesa capa de nieve sobre cada nivel del árbol
+        ctx.fillStyle = '#F8FAFC';
+        ctx.beginPath();
+        ctx.moveTo(treeX - t.w * 0.44, t.y - t.h * 0.14);
+        ctx.lineTo(treeX, t.y - t.h);
+        ctx.lineTo(treeX + t.w * 0.44, t.y - t.h * 0.14);
+        ctx.quadraticCurveTo(treeX + t.w * 0.2, t.y - t.h * 0.30, treeX, t.y - t.h * 0.18);
+        ctx.quadraticCurveTo(treeX - t.w * 0.2, t.y - t.h * 0.30, treeX - t.w * 0.44, t.y - t.h * 0.14);
+        ctx.closePath();
+        ctx.fill();
+      }
+
+      // Estrella dorada en la cima
+      ctx.fillStyle = PALETTE.gold;
+      ctx.beginPath();
+      ctx.arc(treeX, treeBaseY - 275, 13, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+
+      // PASO C: Dibujar la mitad DELANTERA de la vía y los vagones que pasan por delante de la copa
+      drawTrackHalf(true);
+      for (const seg of renderedSegments) {
+        if (seg.depth >= 0) drawTrainSegment(seg);
+      }
+
+      // Piso de madera cálida
+      ctx.fillStyle = PALETTE.woodFloor;
+      ctx.fillRect(0, floorY, W, H - floorY);
+      ctx.fillStyle = PALETTE.woodPlank;
+      ctx.fillRect(0, floorY, W, 12);
+      ctx.fillStyle = PALETTE.ink;
+      ctx.fillRect(0, floorY - 2, W, 3);
+    }
+
+    // --- DIBUJO DE LAS 4 TAZAS DE COCOA CALIENTE ---
+    function drawCocoaMugs(ctx) {
+      for (const mug of cocoaMugs) {
+        ctx.save();
+        const hw = mug.w * 0.5;
+        const topY = mug.y - mug.h;
+
+        // Pedestal o estante si la taza está elevada
+        if (mug.y < floorY - 4) {
+          ctx.fillStyle = '#5C2C16';
+          ctx.strokeStyle = PALETTE.ink;
+          ctx.lineWidth = 2.5;
+          ctx.fillRect(mug.x - hw - 8, mug.y, mug.w + 16, 10);
+          ctx.strokeRect(mug.x - hw - 8, mug.y, mug.w + 16, 10);
+        }
+
+        // Asa lateral de la taza
+        ctx.strokeStyle = mug.color;
+        ctx.lineWidth = 7;
+        ctx.beginPath();
+        ctx.arc(mug.x + hw, topY + mug.h * 0.5, 13, -Math.PI * 0.45, Math.PI * 0.45);
+        ctx.stroke();
+
+        // Cuerpo de la taza navideña
+        ctx.fillStyle = mug.color;
+        ctx.strokeStyle = PALETTE.ink;
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        ctx.roundRect(mug.x - hw, topY, mug.w, mug.h, [4, 4, 14, 14]);
+        ctx.fill();
+        ctx.stroke();
+
+        // Boca de la taza llena de cocoa caliente humeante
+        ctx.fillStyle = PALETTE.cocoaLiquid;
+        ctx.beginPath();
+        ctx.ellipse(mug.x, topY + 2, hw - 2, 8, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+
+        // Vapor caliente subiendo
+        const steam = (worldTime * 1.4 + mug.id) % 1;
+        ctx.strokeStyle = `rgba(255, 255, 255, ${0.42 * (1 - steam)})`;
+        ctx.lineWidth = 2.5;
+        ctx.beginPath();
+        ctx.moveTo(mug.x - 8, topY - 4 - steam * 22);
+        ctx.quadraticCurveTo(mug.x + 6, topY - 14 - steam * 22, mug.x - 4, topY - 24 - steam * 22);
+        ctx.stroke();
+
+        // Etiqueta de puntuación en el frente de la taza
+        ctx.fillStyle = PALETTE.gold;
+        ctx.font = '800 14px Fredoka, sans-serif';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(mug.label, mug.x, topY + mug.h * 0.58);
+
+        ctx.restore();
+      }
+    }
+
+    // --- DIBUJO DEL EQUIPO (EZE, ROMY Y CANDE), TRAMPOLÍN Y PARÁBOLA DE TIRO ---
+    function drawTeamAndTrampoline(ctx) {
+      const bob = Math.sin(worldTime * 6) * 2.5;
+      const trampHalfW = Math.min(78, W * 0.095);
+      const trampY = floorY - 58 + trampolineBounceAnim * 12;
+
+      // Cande a la izquierda, Romy a la derecha y Eze en el centro sosteniendo el trampolín
+      drawCandeCharacter(ctx, teamX - trampHalfW - 14, floorY - 72, 0.94, bob);
+      drawRomyCharacter(ctx, teamX + trampHalfW + 14, floorY - 72, 0.94, -bob);
+      drawEzeCharacter(ctx, teamX, floorY - 76, 1.0, bob * 0.6, true);
+
+      // Lona / cama elástica de bastones de caramelo
+      const dip = isCharging ? chargePower * 16 : -trampolineBounceAnim * 12;
+      ctx.strokeStyle = PALETTE.redBright;
+      ctx.lineWidth = 9;
+      ctx.beginPath();
+      ctx.moveTo(teamX - trampHalfW, trampY);
+      ctx.quadraticCurveTo(teamX, trampY + dip, teamX + trampHalfW, trampY);
+      ctx.stroke();
+
+      ctx.strokeStyle = PALETTE.cream;
+      ctx.setLineDash([10, 10]);
+      ctx.lineWidth = 5;
+      ctx.beginPath();
+      ctx.moveTo(teamX - trampHalfW, trampY);
+      ctx.quadraticCurveTo(teamX, trampY + dip, teamX + trampHalfW, trampY);
+      ctx.stroke();
+      ctx.setLineDash([]);
+
+      // Malvavisco listo para ser lanzado sobre la cama elástica
+      if (currentLevel === 4 || shotsLeft > 0) {
+        drawMarshmallow(ctx, teamX, trampY + dip * 0.65 - 16, 18, currentFlavor, 0);
+
+        // Etiqueta de sabor actual
+        ctx.fillStyle = currentFlavor.badgeBg;
+        ctx.strokeStyle = PALETTE.gold;
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.roundRect(teamX - 42, trampY + dip * 0.65 - 52, 84, 18, 8);
+        ctx.fill();
+        ctx.stroke();
+        ctx.fillStyle = '#FFFFFF';
+        ctx.font = '700 10px Fredoka, sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText(currentFlavor.label, teamX, trampY + dip * 0.65 - 40);
+      }
+
+      // Guía de trayectoria parabólica y barra de potencia mientras carga el disparo
+      if (isCharging) {
+        const { vx, vy } = getLaunchVelocity(chargePower);
+        const startX = teamX;
+        const startY = floorY - 72;
+
+        ctx.fillStyle = 'rgba(245, 195, 66, 0.78)';
+        for (let step = 1; step <= 14; step++) {
+          const t = step * 0.085;
+          const px = startX + vx * t;
+          const py = startY + vy * t + 0.5 * 680 * t * t;
+          if (py > floorY) break;
+          ctx.beginPath();
+          ctx.arc(px, py, Math.max(2.5, 5.5 - step * 0.22), 0, Math.PI * 2);
+          ctx.fill();
+        }
+
+        // Barra de potencia junto al equipo
+        const barW = 110;
+        const barX = teamX - barW * 0.5;
+        const barY = floorY - 162;
+        ctx.fillStyle = 'rgba(15, 6, 4, 0.85)';
+        ctx.strokeStyle = PALETTE.gold;
+        ctx.lineWidth = 2.5;
+        ctx.beginPath();
+        ctx.roundRect(barX, barY, barW, 14, 7);
+        ctx.fill();
+        ctx.stroke();
+
+        ctx.fillStyle = chargePower > 0.75 ? PALETTE.redBright : (chargePower > 0.4 ? PALETTE.gold : '#22C55E');
+        ctx.beginPath();
+        ctx.roundRect(barX + 2, barY + 2, (barW - 4) * chargePower, 10, 5);
+        ctx.fill();
+      }
+    }
+
+    // --- DIBUJO DEL GRINCH (PATRULLERO Y JEFE GIGANTE FINAL) ---
+    function drawGrinchCharacter(ctx, x, y, scale, options = {}) {
+      const { isGiant = false, sweetness = 0, redeemed = false, hitFlash = 0 } = options;
+      const FUR = redeemed ? '#65A30D' : '#3A8E28';
+      const FUR_LIGHT = redeemed ? '#A3E635' : '#65C445';
+      const FUR_DARK = redeemed ? '#3F6212' : '#235E17';
+      const INK = PALETTE.ink;
+
+      ctx.save();
+      ctx.translate(x, y);
+      ctx.scale(scale, scale);
+      ctx.lineCap = 'round';
+      ctx.lineJoin = 'round';
+
+      if (hitFlash > 0) {
+        ctx.shadowColor = '#F472B6';
+        ctx.shadowBlur = 24 * hitFlash;
+      }
+
+      // Piernas peludas verdes con mechones laterales y pies largos
+      ctx.fillStyle = FUR;
+      ctx.strokeStyle = INK;
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.moveTo(-22, 24);
+      ctx.lineTo(-26, 36);
+      ctx.lineTo(-22, 40);
+      ctx.lineTo(-24, 52);
+      ctx.lineTo(-6, 52);
+      ctx.lineTo(-6, 24);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.beginPath();
+      ctx.moveTo(6, 24);
+      ctx.lineTo(6, 52);
+      ctx.lineTo(24, 52);
+      ctx.lineTo(22, 40);
+      ctx.lineTo(26, 36);
+      ctx.lineTo(22, 24);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+
+      // Pies grandes peludos curvados en la punta
+      ctx.fillStyle = FUR;
+      ctx.beginPath();
+      ctx.moveTo(-6, 48);
+      ctx.quadraticCurveTo(-24, 46, -32, 56);
+      ctx.quadraticCurveTo(-22, 62, -5, 58);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.beginPath();
+      ctx.moveTo(6, 48);
+      ctx.quadraticCurveTo(24, 46, 32, 56);
+      ctx.quadraticCurveTo(22, 62, 5, 58);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+
+      // Torso pera peludo con abundante cabello verde en caderas y pecho
+      ctx.fillStyle = FUR;
+      ctx.beginPath();
+      ctx.moveTo(-18, -14);
+      ctx.lineTo(-30, -4);
+      ctx.lineTo(-25, 2);
+      ctx.lineTo(-33, 12);
+      ctx.lineTo(-26, 22);
+      ctx.quadraticCurveTo(0, 32, 26, 22);
+      ctx.lineTo(33, 12);
+      ctx.lineTo(25, 2);
+      ctx.lineTo(30, -4);
+      ctx.lineTo(18, -14);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+
+      // Chaleco rojo navideño abierto dejando ver mucho pelaje verde en el pecho
+      ctx.fillStyle = PALETTE.redBright;
+      ctx.beginPath();
+      ctx.roundRect(-24, -10, 48, 28, 9);
+      ctx.fill();
+      ctx.stroke();
+
+      // Abertura central llena de mechones de cabello verde en el pecho
+      ctx.fillStyle = FUR;
+      ctx.beginPath();
+      ctx.moveTo(-13, -10);
+      ctx.lineTo(13, -10);
+      ctx.lineTo(15, 18);
+      ctx.lineTo(-15, 18);
+      ctx.closePath();
+      ctx.fill();
+
+      // Trazos de pelaje verde claro en el pecho
+      ctx.strokeStyle = FUR_LIGHT;
+      ctx.lineWidth = 2.2;
+      ctx.beginPath();
+      ctx.moveTo(-6, -6); ctx.lineTo(-9, 3);
+      ctx.moveTo(0, -8);  ctx.lineTo(0, 4);
+      ctx.moveTo(6, -6);  ctx.lineTo(9, 3);
+      ctx.moveTo(-5, 6);  ctx.lineTo(-8, 14);
+      ctx.moveTo(5, 6);   ctx.lineTo(8, 14);
+      ctx.stroke();
+
+      // Cuello súper peludo con mechones verdes alrededor de los hombros
+      ctx.fillStyle = FUR_LIGHT;
+      ctx.strokeStyle = INK;
+      ctx.lineWidth = 2.6;
+      ctx.beginPath();
+      ctx.moveTo(-26, -12);
+      ctx.lineTo(-18, -20);
+      ctx.lineTo(-10, -13);
+      ctx.lineTo(0, -21);
+      ctx.lineTo(10, -13);
+      ctx.lineTo(18, -20);
+      ctx.lineTo(26, -12);
+      ctx.lineTo(16, -6);
+      ctx.lineTo(0, -4);
+      ctx.lineTo(-16, -6);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+
+      // Brazos peludos verdes con puños con mechones largos
+      const wave = Math.sin(worldTime * 8) * 0.25;
+      ctx.save();
+      ctx.translate(-25, -5);
+      ctx.rotate(redeemed ? -2.2 + wave : 0.45 + wave);
+      ctx.fillStyle = FUR;
+      ctx.beginPath();
+      ctx.moveTo(0, -5);
+      ctx.lineTo(-18, -6);
+      ctx.lineTo(-24, -10);
+      ctx.lineTo(-20, -2);
+      ctx.lineTo(-26, 3);
+      ctx.lineTo(-19, 6);
+      ctx.lineTo(0, 6);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+      ctx.restore();
+
+      ctx.save();
+      ctx.translate(25, -5);
+      ctx.rotate(redeemed ? 2.2 - wave : -0.45 - wave);
+      ctx.fillStyle = FUR;
+      ctx.beginPath();
+      ctx.moveTo(0, -5);
+      ctx.lineTo(18, -6);
+      ctx.lineTo(24, -10);
+      ctx.lineTo(20, -2);
+      ctx.lineTo(26, 3);
+      ctx.lineTo(19, 6);
+      ctx.lineTo(0, 6);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+      ctx.restore();
+
+      // Cabeza característica de pera con abundante cabello verde y mechones laterales
+      ctx.fillStyle = FUR;
+      ctx.strokeStyle = INK;
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.moveTo(0, -50);
+      // Lado izquierdo con mechones peludos en las mejillas
+      ctx.bezierCurveTo(-15, -48, -20, -34, -22, -26);
+      ctx.lineTo(-29, -23);
+      ctx.lineTo(-23, -17);
+      ctx.lineTo(-28, -11);
+      ctx.quadraticCurveTo(-14, -5, 0, -6);
+      // Lado derecho con mechones peludos en las mejillas
+      ctx.quadraticCurveTo(14, -5, 28, -11);
+      ctx.lineTo(23, -17);
+      ctx.lineTo(29, -23);
+      ctx.lineTo(22, -26);
+      ctx.bezierCurveTo(20, -34, 15, -48, 0, -50);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+
+      // Copete / mechones de cabello verde despeinado en la cima de la cabeza
+      ctx.fillStyle = FUR_LIGHT;
+      ctx.beginPath();
+      ctx.moveTo(-10, -46);
+      ctx.lineTo(-14, -60);
+      ctx.lineTo(-5, -52);
+      ctx.lineTo(0, -64);
+      ctx.lineTo(5, -52);
+      ctx.lineTo(13, -58);
+      ctx.lineTo(9, -46);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+
+      // Trazos de pelaje verde oscuro y claro en la cara
+      ctx.strokeStyle = FUR_DARK;
+      ctx.lineWidth = 1.8;
+      ctx.beginPath();
+      ctx.moveTo(-16, -24); ctx.lineTo(-21, -20);
+      ctx.moveTo(16, -24);  ctx.lineTo(21, -20);
+      ctx.moveTo(-14, -15); ctx.lineTo(-19, -12);
+      ctx.moveTo(14, -15);  ctx.lineTo(19, -12);
+      ctx.stroke();
+
+      // Gorrito rojo de Santa Claus inclinado a un costado dejando ver el cabello verde
+      ctx.fillStyle = PALETTE.redBright;
+      ctx.strokeStyle = INK;
+      ctx.lineWidth = 2.6;
+      ctx.beginPath();
+      ctx.moveTo(4, -44);
+      ctx.quadraticCurveTo(18, -62, 27, -42);
+      ctx.quadraticCurveTo(16, -40, 4, -44);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+      ctx.fillStyle = PALETTE.cream;
+      ctx.beginPath();
+      ctx.arc(28, -41, 4.8, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+
+      // Ojos amarillos gruñones (o brillantes y tiernos si se volvió bueno)
+      ctx.fillStyle = redeemed ? '#FFFFFF' : '#FACC15';
+      ctx.beginPath();
+      ctx.ellipse(-7, -30, 4.6, 3.6, 0.2, 0, Math.PI * 2);
+      ctx.ellipse(7, -30, 4.6, 3.6, -0.2, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.fillStyle = redeemed ? '#E11D48' : '#B91C1C';
+      ctx.beginPath();
+      ctx.arc(-7, -30, 1.9, 0, Math.PI * 2);
+      ctx.arc(7, -30, 1.9, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Cejas peludas verdes súper expresivas
+      ctx.strokeStyle = FUR_DARK;
+      ctx.lineWidth = 3.4;
+      ctx.beginPath();
+      if (redeemed) {
+        ctx.arc(-7, -35, 5, Math.PI * 1.1, Math.PI * 1.9);
+        ctx.arc(7, -35, 5, Math.PI * 1.1, Math.PI * 1.9);
+      } else {
+        ctx.moveTo(-14, -37); ctx.lineTo(-2, -32);
+        ctx.moveTo(14, -37);  ctx.lineTo(2, -32);
+      }
+      ctx.stroke();
+
+      // Sonrisa traviesa amplia
+      ctx.strokeStyle = INK;
+      ctx.lineWidth = 2.4;
+      ctx.beginPath();
+      ctx.arc(0, -22, 11, 0.08 * Math.PI, 0.92 * Math.PI);
+      ctx.stroke();
+
+      // Si es el Grinch Gigante de la batalla final, dibujar su CORAZÓN GRANDE objetivo en el pecho
+      if (isGiant) {
+        const heartScale = 1.25 + (sweetness / 10) * 0.70 + Math.sin(worldTime * 8) * 0.08;
+        ctx.save();
+        ctx.translate(-6, 3);
+        ctx.scale(heartScale, heartScale);
+
+        // Halo luminoso para distinguir claramente el punto débil del corazón
+        ctx.shadowColor = redeemed ? '#FDA4AF' : '#F43F5E';
+        ctx.shadowBlur = 14;
+
+        ctx.fillStyle = redeemed ? '#F43F5E' : (sweetness > 0 ? '#FB7185' : '#881337');
+        ctx.strokeStyle = '#FFF1F2';
+        ctx.lineWidth = 2.4;
+        ctx.beginPath();
+        ctx.moveTo(0, 10);
+        ctx.bezierCurveTo(-16, -4, -16, -18, 0, -9);
+        ctx.bezierCurveTo(16, -18, 16, -4, 0, 10);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+
+        // Brillo blanco en el corazón
+        ctx.shadowBlur = 0;
+        ctx.fillStyle = 'rgba(255, 255, 255, 0.7)';
+        ctx.beginPath();
+        ctx.ellipse(-5, -6, 2.5, 1.4, -0.5, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+      }
+
+      ctx.restore();
+    }
+
+    // --- ESCENA FINAL: EZE, ROMY Y CANDE ABRAZADOS BAILANDO VILLANCICOS ---
+    function drawHuggingVictoryDance(ctx) {
+      const centerX = W * 0.42;
+      const danceBob = Math.abs(Math.sin(winDanceTimer * 6.5)) * -10;
+      const sway = Math.sin(winDanceTimer * 3.2) * 0.06;
+
+      ctx.save();
+      ctx.translate(centerX, floorY - 76 + danceBob);
+      ctx.rotate(sway);
+
+      // Los 3 juntos muy pegados abrazándose por los hombros
+      drawRomyCharacter(ctx, -46, 4, 0.96, 0);
+      drawCandeCharacter(ctx, 46, 4, 0.96, 0);
+      drawEzeCharacter(ctx, 0, 0, 1.02, 0, false);
+
+      // Brazos de Eze abrazando cálidamente a Romy y Cande por los hombros
+      ctx.strokeStyle = '#155E31';
+      ctx.lineWidth = 10;
+      ctx.lineCap = 'round';
+      ctx.beginPath();
+      ctx.moveTo(-22, -8);
+      ctx.quadraticCurveTo(-40, -14, -52, -4);
+      ctx.moveTo(22, -8);
+      ctx.quadraticCurveTo(40, -14, 52, -4);
+      ctx.stroke();
+
+      ctx.fillStyle = '#EBC09E';
+      ctx.strokeStyle = PALETTE.ink;
+      ctx.lineWidth = 2.4;
+      ctx.beginPath();
+      ctx.arc(-53, -3, 5.5, 0, Math.PI * 2);
+      ctx.arc(53, -3, 5.5, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+
+      // Notas musicales de villancicos flotando sobre el abrazo
+      ctx.fillStyle = PALETTE.gold;
+      ctx.font = '800 22px Fredoka, sans-serif';
+      ctx.textAlign = 'center';
+      const noteY = -68 - (winDanceTimer * 24) % 32;
+      ctx.fillText('♪ ♫ ¡VILLANCICOS NAVIDEÑOS! ♫ ♪', 0, noteY);
+      ctx.restore();
+
+      // El Grinch Gigante ya vuelto bueno bailando feliz al lado derecho
+      if (giantGrinch) {
+        const gBob = Math.abs(Math.sin(winDanceTimer * 6.5 + 1.2)) * -12;
+        drawGrinchCharacter(ctx, W * 0.78, floorY - 125 + gBob, 2.05, {
+          isGiant: true,
+          sweetness: 10,
+          redeemed: true,
+          hitFlash: 0.6
+        });
+      }
+    }
+
+    // --- BUCLE DE RENDERIZADO ---
+    function render() {
+      ctx.clearRect(0, 0, W, H);
+
+      drawHolidayCocoaRoom(ctx);
+
+      if (gameState === 'BOSS_WIN') {
+        drawHuggingVictoryDance(ctx);
+      } else {
+        // En niveles 1 a 3 dibujar las 4 tazas de cocoa y los Grinchs patrullando
+        if (currentLevel < 4) {
+          drawCocoaMugs(ctx);
+          for (const g of grinches) {
+            const gBob = Math.sin(worldTime * 10 + g.x * 0.05) * 4;
+            drawGrinchCharacter(ctx, g.x, g.y + gBob, g.scale, {
+              isGiant: false,
+              hitFlash: g.stunTimer > 0 ? 0.8 : 0
+            });
+          }
+        } else if (giantGrinch) {
+          // Escena Final (Nivel 4): Grinch Gigante + Barra de Dulzura en el Corazón
+          drawGrinchCharacter(ctx, giantGrinch.x, giantGrinch.y, 2.15, {
+            isGiant: true,
+            sweetness: giantGrinch.sweetness,
+            redeemed: giantGrinch.redeemed,
+            hitFlash: giantGrinch.hitFlash
+          });
+
+          // Medidor de dulzura del corazón sobre el Grinch Gigante
+          const barW = 190;
+          const barX = giantGrinch.x - barW * 0.5;
+          const barY = giantGrinch.y - 145;
+          ctx.fillStyle = 'rgba(15, 6, 4, 0.88)';
+          ctx.strokeStyle = PALETTE.gold;
+          ctx.lineWidth = 3;
+          ctx.beginPath();
+          ctx.roundRect(barX, barY, barW, 22, 10);
+          ctx.fill();
+          ctx.stroke();
+
+          const fillW = (barW - 6) * (giantGrinch.sweetness / giantGrinch.maxHp);
+          ctx.fillStyle = '#F43F5E';
+          ctx.beginPath();
+          ctx.roundRect(barX + 3, barY + 3, fillW, 16, 7);
+          ctx.fill();
+
+          ctx.fillStyle = '#FFFFFF';
+          ctx.font = '700 12px Fredoka, sans-serif';
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'middle';
+          ctx.fillText(`💖 CORAZÓN ENDULZADO: ${giantGrinch.sweetness} / 10`, giantGrinch.x, barY + 11);
+        }
+
+        drawTeamAndTrampoline(ctx);
+      }
+
+      // Dibujar malvaviscos volando hacia las tazas o hacia el Grinch Gigante
+      for (const m of flyingMarshmallows) {
+        drawMarshmallow(ctx, m.x, m.y, m.r, m.flavor, m.rot);
+      }
+
+      // Partículas
+      for (const p of particles) {
+        ctx.fillStyle = p.color;
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      // Textos flotantes
+      for (const pop of popups) {
+        ctx.save();
+        ctx.font = '700 18px Fredoka, sans-serif';
+        ctx.textAlign = 'center';
+        ctx.lineWidth = 4;
+        ctx.strokeStyle = PALETTE.ink;
+        ctx.strokeText(pop.text, pop.x, pop.y);
+        ctx.fillStyle = pop.color;
+        ctx.fillText(pop.text, pop.x, pop.y);
+        ctx.restore();
+      }
+    }
+
+    function gameLoop(ts) {
+      if (!lastTime) lastTime = ts;
+      const dt = Math.min((ts - lastTime) / 1000, 0.05);
+      lastTime = ts;
+
+      update(dt);
+      render();
+      requestAnimationFrame(gameLoop);
+    }
+
+    window.addEventListener('resize', resize);
+    window.onload = () => {
+      resize();
+      requestAnimationFrame(gameLoop);
+    };
+  </script>
+</body>
+</html>
